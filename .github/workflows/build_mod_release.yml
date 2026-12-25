@@ -91,17 +91,16 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.0
-          name: "Abyss Wardrobe v1.4.0 (Essential-Style 3D Cosmetics + Emote Wheel + Friends + Zoom)"
+          tag_name: v1.5.0
+          name: "Abyss Wardrobe v1.5.0 (Essential-Style Home Screen, Friend Worlds, Chat & Invites)"
           body: |
-            ## Abyss Wardrobe v1.4.0 (All 14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
+            ## Abyss Wardrobe v1.5.0 (All 14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
             Created by **Abhay (@Abhayni)** for **Abyss Launcher** (PC & Android)!
 
-            ### New in v1.4.0 — Full Essential-Style Suite
-            - **`[K]` — Abyss Wardrobe 3D** (Skins, Capes, `3D` tab for Wings, Halo, Horns, Pet, Katanas & Particles)
-            - **`[B]` — Radial Emote Wheel** (8 emotes with celebratory particle bursts)
-            - **`[H]` — Friends & Invites Overlay** (online/in-game status + `Copy My ID`)
-            - **`[C]` (Hold) — Smooth Zoom** (OptiFine-style FOV zoom, restores exact original FOV)
-            - **High-Detail 3D Hero Models:** Multi-ring counter-rotating **Magma Halo** + 8 rune shards, **5-segment curved Shadow Horns**, layered **Ember Phoenix Pet** (3-layer crest + multi-seg wings + 3-plume flame tail), articulated **Inferno Dragon Wings**, **Twin Katanas**, and **Abyss Vortex Cape**.
+            ### New in v1.5.0
+            - **Home Screen (`TitleScreen`) Essential-Style Panel:** Quick **`Friends (X Online)`**, **`Wardrobe [K]`**, and **`Emotes [B]`** buttons + Magma summary card showing your player name, active 3D cosmetic count, and Online/Offline friends!
+            - **Multiplayer Screen (`MultiplayerScreen`):** Added **`Friend Worlds`** button right on the server list screen.
+            - **Upgraded `[H]` Friends Overlay:** Live **Online / Offline** counter, **`Friends` & `Chat`** tabs (local chat persistence in `chat_cache.json`), **`Copy Invite`** for current Server / LAN World, and **`Copy ID`**.
+            - Includes everything from **v1.4.0**: High-detail multi-ring Magma Halo, 5-segment curved Shadow Horns, layered Ember Phoenix pet, flapping Wings, Twin Katanas, Emote Wheel `[B]`, Smooth Zoom `[C]`, and zero-blur-crash fallback.
           files: jars/**/*.jar
           make_latest: "true"
