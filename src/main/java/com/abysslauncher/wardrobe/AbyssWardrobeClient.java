@@ -1,0 +1,39 @@
+package com.abysslauncher.wardrobe;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+
+public class AbyssWardrobeClient implements ClientModInitializer {
+    private static KeyBinding openWardrobeKey;
+
+    @Override
+    public void onInitializeClient() {
+        WardrobeManager.init();
+
+        openWardrobeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Wardrobe (Skins & Capes)",
+            InputUtil.Type.KEYSYM,
+            GLFW.GLFW_KEY_K,
+            "Abyss Launcher"
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openWardrobeKey.wasPressed()) {
+                if (client.player != null) {
+                    client.setScreen(new AbyssWardrobeScreen(client.currentScreen));
+                }
+            }
+        });
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (WardrobeManager.getConfig().autoSyncLauncher) {
+                WardrobeManager.reloadFromLauncher();
+            }
+        });
+    }
+}

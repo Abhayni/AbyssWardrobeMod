@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "abysswardrobe",
+  "version": "${version}",
+  "name": "Abyss Wardrobe",
+  "description": "In-game swappable Skins & Abyss Capes synced directly from Abyss Launcher (Android & PC). Press K or open Pause Menu -> Wardrobe.",
+  "authors": [
+    "Abhay (@Abhayni)"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Abhayni/AbyssLauncher",
+    "sources": "https://github.com/Abhayni/AbyssLauncher"
+  },
+  "license": "GPL-3.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.abysslauncher.wardrobe.AbyssWardrobeClient"
+    ]
+  },
+  "mixins": [
+    "abysswardrobe.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~${mc_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

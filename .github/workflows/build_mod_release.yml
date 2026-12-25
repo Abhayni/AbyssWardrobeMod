@@ -1,0 +1,68 @@
+name: Build & Release Abyss Wardrobe Mod
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mc: "1.21.4"
+            yarn: "1.21.4+build.8"
+            fapi: "0.119.4+1.21.4"
+          - mc: "1.21.1"
+            yarn: "1.21.1+build.3"
+            fapi: "0.116.19+1.21.1"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Abyss Wardrobe for MC ${{ matrix.mc }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon \
+            -Pminecraft_version=${{ matrix.mc }} \
+            -Pyarn_mappings=${{ matrix.yarn }} \
+            -Pfabric_version=${{ matrix.fapi }} \
+            -Parchives_base_name=abyss-wardrobe-${{ matrix.mc }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abyss-wardrobe-${{ matrix.mc }}
+          path: |
+            build/libs/abyss-wardrobe-${{ matrix.mc }}-*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: jars
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "Abyss Wardrobe v1.0.0 (MC 1.21.4 & 1.21.1 Fabric)"
+          body: |
+            ## Abyss Wardrobe v1.0.0 (Fabric Client Mod)
+            Created by **Abhay (@Abhayni)** for **Abyss Launcher** (Android & PC)!
+
+            ### Features
+            - **Renders your Launcher Skin & Abyss Cape right inside Minecraft** (F5, first-person hand, inventory paper doll, Elytra & WaveyCapes!).
+            - **Essential-style In-Game Swapper**: Press **`K`** anytime (or click **`✦ Wardrobe`** in the Pause Menu) to swap Capes, Skins, Model (Auto / Wide / Slim), and sync directly from your launcher with a live 3D rotating preview!
+            - **5 Built-in Abyss 64×32 Capes**: `Abyss Void`, `Neon Rift`, `Cyber Cyan`, `Crimson Core`, `Emerald Pulse` + unlimited custom PNG skins/capes inside `<gameDir>/abyss_wardrobe/`.
+          files: jars/**/*.jar
+          make_latest: "true"
