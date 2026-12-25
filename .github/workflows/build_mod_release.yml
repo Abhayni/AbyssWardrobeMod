@@ -91,12 +91,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: "Abyss Wardrobe v1.2.0 (All Fabric MC 1.20.4 – 1.21.11)"
+          tag_name: v1.2.1
+          name: "Abyss Wardrobe v1.2.1 (Fix MC 1.21.11 'Can only blur once per frame' Crash)"
           body: |
-            ## Abyss Wardrobe v1.2.0 (14 Fabric Minecraft Versions!)
+            ## Abyss Wardrobe v1.2.1 (14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
             Created by **Abhay (@Abhayni)** for **Abyss Launcher** (Android & PC)!
 
-            Supports **1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, and 1.21.11** Fabric (whichever build jobs succeed appear below).
+            ### Fixed in v1.2.1
+            - **Fixed `java.lang.IllegalStateException: Can only blur once per frame`** at `AbyssWardrobeScreen.java:176` on Minecraft 1.21.11 Fabric (and protected all 14 versions `1.20.4 – 1.21.11`).
+            - Guarded `renderBackground(...)` to execute at most **once per frame** even when called by `Screen#renderWithTooltip()`, `super.render()`, or other mods.
+            - Added safe dark cosmic backdrop fallback (`0xA8040812`) if blur already ran this frame or is unsupported on Android GPU/GLES backends.
+            - Wrapped 3D entity preview rotation restore in `try/finally` so player yaw/pitch can never get stuck.
+            - Preserves all skins, capes, configurations, and mod compatibility.
           files: jars/**/*.jar
           make_latest: "true"

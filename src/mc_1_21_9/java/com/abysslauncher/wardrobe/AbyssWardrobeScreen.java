@@ -14,6 +14,7 @@ public class AbyssWardrobeScreen extends Screen {
     private final Screen parent;
     private String activeTab = "capes"; // capes | skins | options
     private int previewAngle = 210;
+    private boolean backgroundRenderedThisFrame = false;
 
     public AbyssWardrobeScreen(Screen parent) {
         super(Text.literal("Abyss Wardrobe"));
@@ -172,56 +173,76 @@ public class AbyssWardrobeScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-
-        int panelW = Math.min(460, this.width - 40);
-        int panelH = Math.min(270, this.height - 40);
-        int left = (this.width - panelW) / 2;
-        int top = (this.height - panelH) / 2;
-
-        // Cosmic glass panel + electric cyan border
-        context.fill(left, top, left + panelW, top + panelH, 0xDF0A1220);
-        context.fill(left, top, left + panelW, top + 1, 0xAA22D3EE);
-        context.fill(left, top + panelH - 1, left + panelW, top + panelH, 0x6622D3EE);
-        context.fill(left, top, left + 1, top + panelH, 0x8822D3EE);
-        context.fill(left + panelW - 1, top, left + panelW, top + panelH, 0x8822D3EE);
-
-        // Left preview pedestal box
-        context.fill(left + 12, top + 34, left + 138, top + panelH - 28, 0x88040812);
-        context.fill(left + 12, top + panelH - 29, left + 138, top + panelH - 28, 0x8822D3EE);
-
-        // Title & Subtitle
-        context.drawTextWithShadow(this.textRenderer, Text.literal("§b✦ Abyss Wardrobe §7— Skins & Capes"), left + 14, top + 13, 0xFFFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, Text.literal("§7Key: [K]  •  Client-side live swap"), left + 14, top + panelH - 20, 0xFF94A3B8);
-
-        // Live 3D player entity preview (shows live cape & skin immediately!)
-        if (this.client != null && this.client.player != null) {
-            float prevBodyYaw = this.client.player.bodyYaw;
-            float prevYaw = this.client.player.getYaw();
-            float prevPitch = this.client.player.getPitch();
-            float prevHeadYaw = this.client.player.headYaw;
-
-            this.client.player.bodyYaw = previewAngle;
-            this.client.player.setYaw(previewAngle);
-            this.client.player.headYaw = previewAngle;
-            this.client.player.setPitch(0);
-
-            InventoryScreen.drawEntity(
-                context,
-                left + 16, top + 38, left + 134, top + panelH - 58,
-                52, 0.0625f,
-                left + 75, top + 100,
-                this.client.player
-            );
-
-            this.client.player.bodyYaw = prevBodyYaw;
-            this.client.player.setYaw(prevYaw);
-            this.client.player.headYaw = prevHeadYaw;
-            this.client.player.setPitch(prevPitch);
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) {
+            return;
         }
+        this.backgroundRenderedThisFrame = true;
+        try {
+            super.renderBackground(context, mouseX, mouseY, delta);
+        } catch (IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
+            // Safe cosmic backdrop fallback if blur already ran this frame (e.g. from another mod
+            // or Screen#renderWithTooltip) or is unsupported on the Android GPU/GLES backend.
+            context.fill(0, 0, this.width, this.height, 0xA8040812);
+        }
+    }
 
-        super.render(context, mouseX, mouseY, delta);
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+
+            int panelW = Math.min(460, this.width - 40);
+            int panelH = Math.min(270, this.height - 40);
+            int left = (this.width - panelW) / 2;
+            int top = (this.height - panelH) / 2;
+
+            // Cosmic glass panel + electric cyan border
+            context.fill(left, top, left + panelW, top + panelH, 0xDF0A1220);
+            context.fill(left, top, left + panelW, top + 1, 0xAA22D3EE);
+            context.fill(left, top + panelH - 1, left + panelW, top + panelH, 0x6622D3EE);
+            context.fill(left, top, left + 1, top + panelH, 0x8822D3EE);
+            context.fill(left + panelW - 1, top, left + panelW, top + panelH, 0x8822D3EE);
+
+            // Left preview pedestal box
+            context.fill(left + 12, top + 34, left + 138, top + panelH - 28, 0x88040812);
+            context.fill(left + 12, top + panelH - 29, left + 138, top + panelH - 28, 0x8822D3EE);
+
+            // Title & Subtitle
+            context.drawTextWithShadow(this.textRenderer, Text.literal("§b✦ Abyss Wardrobe §7— Skins & Capes"), left + 14, top + 13, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, Text.literal("§7Key: [K]  •  Client-side live swap"), left + 14, top + panelH - 20, 0xFF94A3B8);
+
+            // Live 3D player entity preview (shows live cape & skin immediately!)
+            if (this.client != null && this.client.player != null) {
+                float prevBodyYaw = this.client.player.bodyYaw;
+                float prevYaw = this.client.player.getYaw();
+                float prevPitch = this.client.player.getPitch();
+                float prevHeadYaw = this.client.player.headYaw;
+                try {
+                    this.client.player.bodyYaw = previewAngle;
+                    this.client.player.setYaw(previewAngle);
+                    this.client.player.headYaw = previewAngle;
+                    this.client.player.setPitch(0);
+
+                    InventoryScreen.drawEntity(
+                        context,
+                        left + 16, top + 38, left + 134, top + panelH - 58,
+                        52, 0.0625f,
+                        left + 75, top + 100,
+                        this.client.player
+                    );
+                } finally {
+                    this.client.player.bodyYaw = prevBodyYaw;
+                    this.client.player.setYaw(prevYaw);
+                    this.client.player.headYaw = prevHeadYaw;
+                    this.client.player.setPitch(prevPitch);
+                }
+            }
+
+            super.render(context, mouseX, mouseY, delta);
+        } finally {
+            this.backgroundRenderedThisFrame = false;
+        }
     }
 
     @Override
