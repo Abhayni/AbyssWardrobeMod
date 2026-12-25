@@ -91,22 +91,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.0
-          name: "Abyss Wardrobe v1.3.0 (3D Animated Wings, Magma Halo, Shadow Horns, Phoenix Pet & Lava Trail)"
+          tag_name: v1.4.0
+          name: "Abyss Wardrobe v1.4.0 (Essential-Style 3D Cosmetics + Emote Wheel + Friends + Zoom)"
           body: |
-            ## Abyss Wardrobe v1.3.0 (14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
+            ## Abyss Wardrobe v1.4.0 (All 14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
             Created by **Abhay (@Abhayni)** for **Abyss Launcher** (PC & Android)!
 
-            ### New in v1.3.0 — Real 3D Animated In-Game Cosmetics
-            - **3D Flapping Wings** (`wings_magma_inferno`, `wings_dragon_abyss`, `wings_angel_seraph`, `wings_demon_void`, `wings_cyber_valkyrie`) — smooth sine-wave flapping (faster when gliding!) with fullbright fire glow.
-            - **3D Rotating Magma Halo & Cyber Crown** (`hat_solar_halo`, `hat_cyber_crown`) — hovers, bobs, and rotates above your head.
-            - **3D Curved Obsidian Shadow Horns** (`hat_magma_horns`) — follows player head pitch & yaw 1:1.
-            - **3D Orbiting Ember Phoenix / Ender Dragon / Shadow Wolf / Star Wisp Pet** (`pet_mini_phoenix`, etc.) — perched/orbiting beside your shoulder with flapping mini wings.
-            - **3D Back Twin Katanas** (`back_void_katana`) — crossed glowing blades strapped across torso back.
-            - **Animated In-Game Particles**: **Lava Trail**, **Neon Trail**, **Infernal Core Aura**, **Electric Storm Aura**, and **Void Starlight Sparks**.
-            - **New Built-In Cape**: **Abyss Vortex** (`abyss_vortex`).
-            - **New In-Game `[K]` Wardrobe `3D` Tab**: toggle Wings, Halo/Horns, Pet, Katanas, and Trail/Aura particles live without restarting!
-            - **Live Portal Sync**: reads `<gameDir>/abyss_wardrobe/cosmetics_manifest.json` offline + optional cached lookup from `https://abyss-launcher.cloud.run/api/public/player/<name>`. (Other players see your cosmetics only when they also run AbyssWardrobeMod.)
-            - Preserves v1.2.1 `Can only blur once per frame` fix and all existing skins/capes/configs.
+            ### New in v1.4.0 — Full Essential-Style Suite
+            - **`[K]` — Abyss Wardrobe 3D** (Skins, Capes, `3D` tab for Wings, Halo, Horns, Pet, Katanas & Particles)
+            - **`[B]` — Radial Emote Wheel** (8 emotes with celebratory particle bursts)
+            - **`[H]` — Friends & Invites Overlay** (online/in-game status + `Copy My ID`)
+            - **`[C]` (Hold) — Smooth Zoom** (OptiFine-style FOV zoom, restores exact original FOV)
+            - **High-Detail 3D Hero Models:** Multi-ring counter-rotating **Magma Halo** + 8 rune shards, **5-segment curved Shadow Horns**, layered **Ember Phoenix Pet** (3-layer crest + multi-seg wings + 3-plume flame tail), articulated **Inferno Dragon Wings**, **Twin Katanas**, and **Abyss Vortex Cape**.
           files: jars/**/*.jar
           make_latest: "true"
