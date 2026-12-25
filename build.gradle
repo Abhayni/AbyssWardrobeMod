@@ -10,6 +10,17 @@ base {
     archivesName = project.archives_base_name
 }
 
+def isMc1219Plus = project.minecraft_version in ['1.21.9', '1.21.10', '1.21.11']
+if (isMc1219Plus) {
+    sourceSets {
+        main {
+            java {
+                srcDirs = ['src/mc_1_21_9/java']
+            }
+        }
+    }
+}
+
 repositories {
     maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
     maven { url = 'https://maven.fabricmc.net/' }

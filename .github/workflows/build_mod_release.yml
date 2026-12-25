@@ -20,9 +20,18 @@ jobs:
           - mc: "1.21.10"
             yarn: "1.21.10+build.3"
             fapi: "0.138.4+1.21.10"
+          - mc: "1.21.9"
+            yarn: "1.21.9+build.1"
+            fapi: "0.134.1+1.21.9"
           - mc: "1.21.8"
             yarn: "1.21.8+build.1"
             fapi: "0.136.1+1.21.8"
+          - mc: "1.21.7"
+            yarn: "1.21.7+build.8"
+            fapi: "0.129.0+1.21.7"
+          - mc: "1.21.6"
+            yarn: "1.21.6+build.1"
+            fapi: "0.128.2+1.21.6"
           - mc: "1.21.5"
             yarn: "1.21.5+build.1"
             fapi: "0.128.2+1.21.5"
@@ -32,6 +41,9 @@ jobs:
           - mc: "1.21.3"
             yarn: "1.21.3+build.2"
             fapi: "0.114.1+1.21.3"
+          - mc: "1.21.2"
+            yarn: "1.21.2+build.1"
+            fapi: "0.106.1+1.21.2"
           - mc: "1.21.1"
             yarn: "1.21.1+build.3"
             fapi: "0.116.19+1.21.1"
@@ -79,12 +91,12 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: "Abyss Wardrobe v1.1.0 (All Fabric MC 1.20.4 – 1.21.11)"
+          tag_name: v1.2.0
+          name: "Abyss Wardrobe v1.2.0 (All Fabric MC 1.20.4 – 1.21.11)"
           body: |
-            ## Abyss Wardrobe v1.1.0 (Multi-Version Fabric Client Mod)
+            ## Abyss Wardrobe v1.2.0 (14 Fabric Minecraft Versions!)
             Created by **Abhay (@Abhayni)** for **Abyss Launcher** (Android & PC)!
 
-            Supports **1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, and 1.21.11** Fabric (whichever build jobs succeed appear below).
+            Supports **1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, and 1.21.11** Fabric (whichever build jobs succeed appear below).
           files: jars/**/*.jar
           make_latest: "true"
