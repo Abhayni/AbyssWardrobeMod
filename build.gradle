@@ -26,7 +26,14 @@ if (isMc1219Plus) {
         main {
             java {
                 srcDirs = ['src/main/java', 'src/mc_pre_1_21_2/java']
-                exclude 'com/abysslauncher/wardrobe/AbyssCosmeticsFeatureRenderer.java'
+            }
+        }
+    }
+} else {
+    sourceSets {
+        main {
+            java {
+                srcDirs = ['src/main/java', 'src/mc_1_21_2/java']
             }
         }
     }

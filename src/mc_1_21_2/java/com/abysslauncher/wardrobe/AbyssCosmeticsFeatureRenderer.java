@@ -69,7 +69,7 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
         String headId = equipped.getOrDefault("head", "");
         if (cfg.headCosmeticsEnabled && !headId.isEmpty()) {
             matrices.push();
-            model.head.applyTransform(matrices);
+            applyHeadTransform(model.head, matrices);
             if (headId.contains("halo")) {
                 Identifier tex = AbyssCosmeticGeometry.texHalo();
                 if (tex != null) {
@@ -102,6 +102,24 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
                 AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(petTex)), petLight);
                 AbyssCosmeticGeometry.drawShoulderPet(matrices, sink, petId, ageTicks);
             }
+        }
+    }
+
+    private static java.lang.reflect.Method mHeadTransform = null;
+    private static boolean headLookupDone = false;
+
+    private static void applyHeadTransform(net.minecraft.client.model.ModelPart head, MatrixStack matrices) {
+        if (!headLookupDone) {
+            headLookupDone = true;
+            for (String n : new String[]{"applyTransform", "rotate"}) {
+                try {
+                    mHeadTransform = head.getClass().getMethod(n, MatrixStack.class);
+                    break;
+                } catch (Throwable ignored) {}
+            }
+        }
+        if (mHeadTransform != null) {
+            try { mHeadTransform.invoke(head, matrices); } catch (Throwable ignored) {}
         }
     }
 
