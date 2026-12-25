@@ -31,8 +31,12 @@ public class AbyssWardrobeClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            AbyssCosmeticsSync.loadLocalManifest(client.runDirectory.toPath());
             if (WardrobeManager.getConfig().autoSyncLauncher) {
                 WardrobeManager.reloadFromLauncher();
+            }
+            if (client.player != null) {
+                AbyssCosmeticsSync.refreshRemoteAsync(client.player.getName().getString());
             }
         });
     }
