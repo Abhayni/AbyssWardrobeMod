@@ -90,33 +90,63 @@ public final class AbyssCosmeticGeometry {
         matrices.pop();
     }
 
-    /** Renders floating rotating 8-segment molten Magma Halo above player head (head-local space). */
+    /** Renders multi-ring floating Magma Halo with counter-rotating inner ring + 8 orbiting rune shards (head-local space). */
     public static void drawMagmaHalo(MatrixStack matrices, QuadSink sink, float ageTicks) {
         float bob = (float) Math.sin(ageTicks * 0.12f) * 0.045f;
         matrices.push();
-        matrices.translate(0.0f, -0.74f + bob, 0.0f);
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ageTicks * 2.1f));
+        matrices.translate(0.0f, -0.76f + bob, 0.0f);
 
-        int segs = 8;
-        float rOuter = 0.34f;
-        float rInner = 0.24f;
-        float halfH = 0.036f;
-
+        // Outer 12-segment molten ring
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ageTicks * 1.9f));
+        int segs = 12;
+        float rOuter = 0.36f;
+        float thick = 0.08f;
+        float halfH = 0.032f;
         for (int i = 0; i < segs; i++) {
-            double a0 = (i * Math.PI * 2.0) / segs;
-            double a1 = ((i + 1) * Math.PI * 2.0) / segs;
-            double mid = (a0 + a1) * 0.5;
-            float cx = (float) Math.cos(mid) * ((rOuter + rInner) * 0.5f);
-            float cz = (float) Math.sin(mid) * ((rOuter + rInner) * 0.5f);
+            double mid = (i * Math.PI * 2.0) / segs;
+            float cx = (float) Math.cos(mid) * rOuter;
+            float cz = (float) Math.sin(mid) * rOuter;
             float segLen = (float) (2.0 * rOuter * Math.sin(Math.PI / segs)) * 0.96f;
-            float thick = rOuter - rInner;
-
             matrices.push();
             matrices.translate(cx, 0.0f, cz);
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) (-Math.toDegrees(mid)) + 90.0f));
             drawBox(matrices, sink, -segLen * 0.5f, -halfH, -thick * 0.5f, segLen, halfH * 2.0f, thick, 0xFFFFFFFF);
             matrices.pop();
         }
+        matrices.pop();
+
+        // Inner counter-rotating thin rune ring
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-ageTicks * 2.8f));
+        for (int i = 0; i < 8; i++) {
+            double mid = (i * Math.PI * 2.0) / 8.0;
+            float cx = (float) Math.cos(mid) * 0.24f;
+            float cz = (float) Math.sin(mid) * 0.24f;
+            matrices.push();
+            matrices.translate(cx, 0.02f, cz);
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) (-Math.toDegrees(mid)) + 90.0f));
+            drawBox(matrices, sink, -0.07f, -0.018f, -0.018f, 0.14f, 0.036f, 0.036f, 0xFFFFFFFF);
+            matrices.pop();
+        }
+        matrices.pop();
+
+        // 8 orbiting floating diamond rune shards
+        matrices.push();
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ageTicks * 1.25f));
+        for (int i = 0; i < 8; i++) {
+            double ang = (i * Math.PI * 2.0) / 8.0;
+            float rx = (float) Math.cos(ang) * 0.44f;
+            float rz = (float) Math.sin(ang) * 0.44f;
+            float ry = (i % 2 == 0 ? 0.05f : -0.04f) + (float) Math.sin(ageTicks * 0.18f + i) * 0.025f;
+            matrices.push();
+            matrices.translate(rx, ry, rz);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45.0f));
+            drawBox(matrices, sink, -0.025f, -0.045f, -0.025f, 0.05f, 0.09f, 0.05f, 0xFFFFFFFF);
+            matrices.pop();
+        }
+        matrices.pop();
+
         matrices.pop();
     }
 
@@ -132,81 +162,86 @@ public final class AbyssCosmeticGeometry {
             double ang = (i * Math.PI * 2.0) / 6.0;
             matrices.push();
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) Math.toDegrees(ang)));
-            // Base band
             drawBox(matrices, sink, -0.14f, -0.05f, r - 0.03f, 0.28f, 0.09f, 0.06f, 0xFFFFFFFF);
-            // Crown spike
             drawBox(matrices, sink, -0.045f, -0.17f, r - 0.035f, 0.09f, 0.12f, 0.06f, 0xFFFFFFFF);
             matrices.pop();
         }
         matrices.pop();
     }
 
-    /** Renders curved stepped obsidian Shadow Horns anchored to player head (head-local space). */
+    /** Renders 5-segment curved ribbed obsidian Shadow Horns anchored to player head (head-local space). */
     public static void drawShadowHorns(MatrixStack matrices, QuadSink sink) {
+        float[][] segs = {
+            { 0.12f, 0.13f, 26.0f, -10.0f },
+            { 0.105f, 0.125f, -10.0f, -8.0f },
+            { 0.088f, 0.115f, -16.0f, -6.0f },
+            { 0.072f, 0.105f, -20.0f, -4.0f },
+            { 0.052f, 0.10f, -24.0f, 0.0f }
+        };
         for (int side : new int[]{-1, 1}) {
             matrices.push();
-            matrices.translate(side * 0.24f, -0.44f, -0.02f);
-            // Segment 1 (base)
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * 28.0f));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-12.0f));
-            drawBox(matrices, sink, -0.055f, -0.15f, -0.055f, 0.11f, 0.16f, 0.11f, 0xFFFFFFFF);
-            // Segment 2 (mid curve upward)
-            matrices.translate(side * 0.01f, -0.14f, 0.0f);
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * -18.0f));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-10.0f));
-            drawBox(matrices, sink, -0.042f, -0.14f, -0.042f, 0.084f, 0.15f, 0.084f, 0xFFFFFFFF);
-            // Segment 3 (sharp curved tip inward)
-            matrices.translate(0.0f, -0.13f, 0.0f);
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * -26.0f));
-            drawBox(matrices, sink, -0.028f, -0.12f, -0.028f, 0.056f, 0.13f, 0.056f, 0xFFFFFFFF);
+            matrices.translate(side * 0.24f, -0.43f, -0.02f);
+            for (float[] s : segs) {
+                float w = s[0], h = s[1], rz = s[2], rx = s[3];
+                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * rz));
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rx));
+                drawBox(matrices, sink, -w * 0.5f, -h, -w * 0.5f, w, h, w, 0xFFFFFFFF);
+                matrices.translate(0.0f, -h * 0.88f, 0.0f);
+            }
             matrices.pop();
         }
     }
 
-    /** Renders animated voxel companion pet hovering beside player shoulder (body-local space). */
+    /** Renders detailed Ember Phoenix / companion pet hovering beside player shoulder (body-local space). */
     public static void drawShoulderPet(MatrixStack matrices, QuadSink sink, String petId, float ageTicks) {
         float bob = (float) Math.sin(ageTicks * 0.16f) * 0.08f;
         float sway = (float) Math.cos(ageTicks * 0.09f) * 0.05f;
-        boolean isWisp = "pet_floating_wisp".equals(petId);
+        boolean isWisp = "pet_floating_wisp".equals(petId) || "pet_mini_spirit".equals(petId);
 
         matrices.push();
-        matrices.translate(0.62f + sway, -0.34f + bob, 0.02f);
+        matrices.translate(0.64f + sway, -0.35f + bob, 0.02f);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) Math.sin(ageTicks * 0.06f) * 14.0f));
 
         if (isWisp) {
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ageTicks * 3.5f));
             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(ageTicks * 2.0f));
             drawBox(matrices, sink, -0.11f, -0.11f, -0.11f, 0.22f, 0.22f, 0.22f, 0xFFFFFFFF);
-            // Orbit ring
             drawBox(matrices, sink, -0.2f, -0.02f, -0.2f, 0.4f, 0.04f, 0.04f, 0xFFFFFFFF);
             drawBox(matrices, sink, -0.2f, -0.02f, 0.16f, 0.4f, 0.04f, 0.04f, 0xFFFFFFFF);
         } else {
-            float flap = (float) Math.sin(ageTicks * 0.48f) * 32.0f;
-            // Body
-            drawBox(matrices, sink, -0.09f, -0.08f, -0.12f, 0.18f, 0.16f, 0.24f, 0xFFFFFFFF);
-            // Head + Crest
-            drawBox(matrices, sink, -0.075f, -0.21f, -0.18f, 0.15f, 0.14f, 0.15f, 0xFFFFFFFF);
-            drawBox(matrices, sink, -0.025f, -0.30f, -0.12f, 0.05f, 0.09f, 0.10f, 0xFFFFFFFF);
-            // Beak / Snout
-            drawBox(matrices, sink, -0.03f, -0.14f, -0.25f, 0.06f, 0.05f, 0.07f, 0xFFFFFFFF);
-            // Flapping Left Wing
+            float flap = (float) Math.sin(ageTicks * 0.48f) * 34.0f;
+            // Torso + chest plume
+            drawBox(matrices, sink, -0.095f, -0.085f, -0.125f, 0.19f, 0.17f, 0.25f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.07f, -0.05f, -0.155f, 0.14f, 0.11f, 0.05f, 0xFFFFFFFF);
+            // Head + 3-layer feathered flame crest
+            drawBox(matrices, sink, -0.08f, -0.22f, -0.185f, 0.16f, 0.15f, 0.155f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.022f, -0.32f, -0.15f, 0.044f, 0.11f, 0.07f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.02f, -0.29f, -0.09f, 0.04f, 0.09f, 0.06f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.018f, -0.26f, -0.04f, 0.036f, 0.07f, 0.05f, 0xFFFFFFFF);
+            // Beak
+            drawBox(matrices, sink, -0.03f, -0.145f, -0.26f, 0.06f, 0.05f, 0.08f, 0xFFFFFFFF);
+            // Multi-segment Flapping Left Wing
             matrices.push();
-            matrices.translate(-0.09f, -0.04f, -0.02f);
+            matrices.translate(-0.095f, -0.045f, -0.02f);
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(flap + 16.0f));
-            drawBox(matrices, sink, -0.28f, -0.03f, -0.09f, 0.28f, 0.04f, 0.18f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.16f, -0.028f, -0.09f, 0.16f, 0.042f, 0.18f, 0xFFFFFFFF);
+            drawBox(matrices, sink, -0.30f, -0.038f, -0.07f, 0.15f, 0.035f, 0.15f, 0xFFFFFFFF);
             matrices.pop();
-            // Flapping Right Wing
+            // Multi-segment Flapping Right Wing
             matrices.push();
-            matrices.translate(0.09f, -0.04f, -0.02f);
+            matrices.translate(0.095f, -0.045f, -0.02f);
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-flap - 16.0f));
-            drawBox(matrices, sink, 0.0f, -0.03f, -0.09f, 0.28f, 0.04f, 0.18f, 0xFFFFFFFF);
+            drawBox(matrices, sink, 0.0f, -0.028f, -0.09f, 0.16f, 0.042f, 0.18f, 0xFFFFFFFF);
+            drawBox(matrices, sink, 0.15f, -0.038f, -0.07f, 0.15f, 0.035f, 0.15f, 0xFFFFFFFF);
             matrices.pop();
-            // Flowing Tail plume
-            matrices.push();
-            matrices.translate(0.0f, 0.02f, 0.12f);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-24.0f + (float) Math.sin(ageTicks * 0.2f) * 10.0f));
-            drawBox(matrices, sink, -0.05f, -0.03f, 0.0f, 0.10f, 0.06f, 0.24f, 0xFFFFFFFF);
-            matrices.pop();
+            // Flowing 3-plume curved flame tail
+            for (float tx : new float[]{-0.055f, 0.0f, 0.055f}) {
+                matrices.push();
+                matrices.translate(tx, 0.02f, 0.125f);
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-24.0f + (float) Math.sin(ageTicks * 0.22f + tx * 8.0f) * 12.0f));
+                drawBox(matrices, sink, -0.024f, -0.028f, 0.0f, 0.048f, 0.052f, 0.26f, 0xFFFFFFFF);
+                matrices.pop();
+            }
         }
         matrices.pop();
     }
