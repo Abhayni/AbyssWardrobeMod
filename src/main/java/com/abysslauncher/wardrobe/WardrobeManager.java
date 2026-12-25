@@ -169,7 +169,7 @@ public class WardrobeManager {
                 }
             }
             // Fallback to default Abyss Void cape if launcher hasn't written one yet
-            return Identifier.of("abysswardrobe", "capes/abyss_void.png");
+            return Identifier.tryParse("abysswardrobe:capes/abyss_void.png");
         }
 
         // 2. Custom PNG inside abyss_wardrobe/capes/
@@ -187,7 +187,7 @@ public class WardrobeManager {
         // 3. Built-in Abyss cape bundled in mod assets
         for (String builtin : BUILTIN_CAPES) {
             if (builtin.equals(sel)) {
-                return Identifier.of("abysswardrobe", "capes/" + builtin + ".png");
+                return Identifier.tryParse("abysswardrobe:capes/" + builtin + ".png");
             }
         }
         return null;
@@ -195,8 +195,24 @@ public class WardrobeManager {
 
     private static Identifier registerNativeTexture(MinecraftClient client, String prefix, NativeImage image) {
         textureSeq++;
-        Identifier id = Identifier.of("abysswardrobe", "dynamic_" + prefix + "_" + textureSeq);
-        NativeImageBackedTexture tex = new NativeImageBackedTexture(image);
+        String texName = "dynamic_" + prefix + "_" + textureSeq;
+        Identifier id = Identifier.tryParse("abysswardrobe:" + texName);
+        NativeImageBackedTexture tex;
+        try {
+            // MC 1.20.4 - 1.21.4: NativeImageBackedTexture(NativeImage)
+            tex = NativeImageBackedTexture.class.getConstructor(NativeImage.class).newInstance(image);
+        } catch (NoSuchMethodException e) {
+            try {
+                // MC 1.21.5+: NativeImageBackedTexture(Supplier<String>, NativeImage)
+                java.util.function.Supplier<String> nameSupplier = () -> "abysswardrobe/" + texName;
+                tex = NativeImageBackedTexture.class.getConstructor(java.util.function.Supplier.class, NativeImage.class)
+                    .newInstance(nameSupplier, image);
+            } catch (Exception ex) {
+                return null;
+            }
+        } catch (Exception e) {
+            return null;
+        }
         client.getTextureManager().registerTexture(id, tex);
         return id;
     }
