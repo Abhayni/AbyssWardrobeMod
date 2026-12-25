@@ -91,17 +91,22 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.1
-          name: "Abyss Wardrobe v1.2.1 (Fix MC 1.21.11 'Can only blur once per frame' Crash)"
+          tag_name: v1.3.0
+          name: "Abyss Wardrobe v1.3.0 (3D Animated Wings, Magma Halo, Shadow Horns, Phoenix Pet & Lava Trail)"
           body: |
-            ## Abyss Wardrobe v1.2.1 (14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
-            Created by **Abhay (@Abhayni)** for **Abyss Launcher** (Android & PC)!
+            ## Abyss Wardrobe v1.3.0 (14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
+            Created by **Abhay (@Abhayni)** for **Abyss Launcher** (PC & Android)!
 
-            ### Fixed in v1.2.1
-            - **Fixed `java.lang.IllegalStateException: Can only blur once per frame`** at `AbyssWardrobeScreen.java:176` on Minecraft 1.21.11 Fabric (and protected all 14 versions `1.20.4 – 1.21.11`).
-            - Guarded `renderBackground(...)` to execute at most **once per frame** even when called by `Screen#renderWithTooltip()`, `super.render()`, or other mods.
-            - Added safe dark cosmic backdrop fallback (`0xA8040812`) if blur already ran this frame or is unsupported on Android GPU/GLES backends.
-            - Wrapped 3D entity preview rotation restore in `try/finally` so player yaw/pitch can never get stuck.
-            - Preserves all skins, capes, configurations, and mod compatibility.
+            ### New in v1.3.0 — Real 3D Animated In-Game Cosmetics
+            - **3D Flapping Wings** (`wings_magma_inferno`, `wings_dragon_abyss`, `wings_angel_seraph`, `wings_demon_void`, `wings_cyber_valkyrie`) — smooth sine-wave flapping (faster when gliding!) with fullbright fire glow.
+            - **3D Rotating Magma Halo & Cyber Crown** (`hat_solar_halo`, `hat_cyber_crown`) — hovers, bobs, and rotates above your head.
+            - **3D Curved Obsidian Shadow Horns** (`hat_magma_horns`) — follows player head pitch & yaw 1:1.
+            - **3D Orbiting Ember Phoenix / Ender Dragon / Shadow Wolf / Star Wisp Pet** (`pet_mini_phoenix`, etc.) — perched/orbiting beside your shoulder with flapping mini wings.
+            - **3D Back Twin Katanas** (`back_void_katana`) — crossed glowing blades strapped across torso back.
+            - **Animated In-Game Particles**: **Lava Trail**, **Neon Trail**, **Infernal Core Aura**, **Electric Storm Aura**, and **Void Starlight Sparks**.
+            - **New Built-In Cape**: **Abyss Vortex** (`abyss_vortex`).
+            - **New In-Game `[K]` Wardrobe `3D` Tab**: toggle Wings, Halo/Horns, Pet, Katanas, and Trail/Aura particles live without restarting!
+            - **Live Portal Sync**: reads `<gameDir>/abyss_wardrobe/cosmetics_manifest.json` offline + optional cached lookup from `https://abyss-launcher.cloud.run/api/public/player/<name>`. (Other players see your cosmetics only when they also run AbyssWardrobeMod.)
+            - Preserves v1.2.1 `Can only blur once per frame` fix and all existing skins/capes/configs.
           files: jars/**/*.jar
           make_latest: "true"

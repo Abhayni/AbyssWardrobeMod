@@ -25,13 +25,18 @@ import java.util.stream.Stream;
 public class WardrobeManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final String[] BUILTIN_CAPES = {
-        "abyss_void", "neon_rift", "cyber_cyan", "crimson_core", "emerald_pulse"
+        "abyss_vortex", "abyss_void", "neon_rift", "cyber_cyan", "crimson_core", "emerald_pulse"
     };
 
     public static class WardrobeConfig {
         public boolean skinEnabled = true;
         public boolean capeEnabled = true;
         public boolean autoSyncLauncher = true;
+        public boolean wingsEnabled = true;
+        public boolean headCosmeticsEnabled = true;
+        public boolean petEnabled = true;
+        public boolean backEnabled = true;
+        public boolean particlesEnabled = true;
         public String selectedSkin = "launcher";
         public String selectedCape = "launcher";
         public String skinModel = "auto";
@@ -216,6 +221,7 @@ public class WardrobeManager {
     public static String prettyCapeName(String id) {
         return switch (id) {
             case "launcher" -> "Launcher Cape";
+            case "abyss_vortex" -> "Abyss Vortex";
             case "abyss_void" -> "Abyss Void";
             case "neon_rift" -> "Neon Rift";
             case "cyber_cyan" -> "Cyber Cyan";

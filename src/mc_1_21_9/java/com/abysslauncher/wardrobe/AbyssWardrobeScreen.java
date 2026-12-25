@@ -32,21 +32,26 @@ public class AbyssWardrobeScreen extends Screen {
         int rightColW = panelW - 166;
 
         // Top Tabs
-        int tabW = (rightColW - 8) / 3;
+        int tabW = (rightColW - 12) / 4;
         addDrawableChild(ButtonWidget.builder(
-            Text.literal(("capes".equals(activeTab) ? "§b" : "") + "Capes"),
+            Text.literal(("capes".equals(activeTab) ? "§6" : "") + "Capes"),
             b -> { activeTab = "capes"; init(); }
         ).dimensions(rightColX, top + 34, tabW, 20).build());
 
         addDrawableChild(ButtonWidget.builder(
-            Text.literal(("skins".equals(activeTab) ? "§b" : "") + "Skins"),
-            b -> { activeTab = "skins"; init(); }
-        ).dimensions(rightColX + tabW + 4, top + 34, tabW, 20).build());
+            Text.literal(("3d".equals(activeTab) ? "§6" : "") + "3D"),
+            b -> { activeTab = "3d"; init(); }
+        ).dimensions(rightColX + (tabW + 4), top + 34, tabW, 20).build());
 
         addDrawableChild(ButtonWidget.builder(
-            Text.literal(("options".equals(activeTab) ? "§b" : "") + "Options"),
-            b -> { activeTab = "options"; init(); }
+            Text.literal(("skins".equals(activeTab) ? "§6" : "") + "Skins"),
+            b -> { activeTab = "skins"; init(); }
         ).dimensions(rightColX + (tabW + 4) * 2, top + 34, tabW, 20).build());
+
+        addDrawableChild(ButtonWidget.builder(
+            Text.literal(("options".equals(activeTab) ? "§6" : "") + "Options"),
+            b -> { activeTab = "options"; init(); }
+        ).dimensions(rightColX + (tabW + 4) * 3, top + 34, tabW, 20).build());
 
         // Turn character buttons
         addDrawableChild(ButtonWidget.builder(Text.literal("◀"), b -> previewAngle -= 30)
@@ -71,7 +76,7 @@ public class AbyssWardrobeScreen extends Screen {
                 int cx = rightColX + (i % 2) * (colW + 6);
                 int cy = y + (i / 2) * 24;
                 addDrawableChild(ButtonWidget.builder(
-                    Text.literal((active ? "§b✔ " : "") + WardrobeManager.prettyCapeName(capeId)),
+                    Text.literal((active ? "§6✔ " : "") + WardrobeManager.prettyCapeName(capeId)),
                     b -> {
                         cfg.selectedCape = capeId;
                         cfg.capeEnabled = !"none".equals(capeId);
@@ -81,6 +86,41 @@ public class AbyssWardrobeScreen extends Screen {
                     }
                 ).dimensions(cx, cy, colW, 20).build());
             }
+        } else if ("3d".equals(activeTab)) {
+            addDrawableChild(ButtonWidget.builder(
+                Text.literal("3D Flapping Wings: " + (cfg.wingsEnabled ? "§aON" : "§cOFF")),
+                b -> { cfg.wingsEnabled = !cfg.wingsEnabled; WardrobeManager.saveConfig(); init(); }
+            ).dimensions(rightColX, y, rightColW, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(
+                Text.literal("Halo / Crown / Horns: " + (cfg.headCosmeticsEnabled ? "§aON" : "§cOFF")),
+                b -> { cfg.headCosmeticsEnabled = !cfg.headCosmeticsEnabled; WardrobeManager.saveConfig(); init(); }
+            ).dimensions(rightColX, y + 25, rightColW, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(
+                Text.literal("Phoenix / Companion Pet: " + (cfg.petEnabled ? "§aON" : "§cOFF")),
+                b -> { cfg.petEnabled = !cfg.petEnabled; WardrobeManager.saveConfig(); init(); }
+            ).dimensions(rightColX, y + 50, rightColW, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(
+                Text.literal("Back Twin Katanas: " + (cfg.backEnabled ? "§aON" : "§cOFF")),
+                b -> { cfg.backEnabled = !cfg.backEnabled; WardrobeManager.saveConfig(); init(); }
+            ).dimensions(rightColX, y + 75, rightColW, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(
+                Text.literal("Lava Trail & Aura Particles: " + (cfg.particlesEnabled ? "§aON" : "§cOFF")),
+                b -> { cfg.particlesEnabled = !cfg.particlesEnabled; WardrobeManager.saveConfig(); init(); }
+            ).dimensions(rightColX, y + 100, rightColW, 20).build());
+
+            addDrawableChild(ButtonWidget.builder(Text.literal("Reload 3D Sync"), b -> {
+                if (this.client != null) {
+                    AbyssCosmeticsSync.loadLocalManifest(this.client.runDirectory.toPath());
+                    if (this.client.player != null) {
+                        AbyssCosmeticsSync.refreshRemoteAsync(this.client.player.getName().getString());
+                    }
+                }
+                init();
+            }).dimensions(rightColX, y + 128, rightColW, 20).build());
         } else if ("skins".equals(activeTab)) {
             List<String> skins = new ArrayList<>();
             skins.add("launcher");
@@ -94,7 +134,7 @@ public class AbyssWardrobeScreen extends Screen {
                 int cx = rightColX + (i % 2) * (colW + 6);
                 int cy = y + (i / 2) * 24;
                 addDrawableChild(ButtonWidget.builder(
-                    Text.literal((active ? "§b✔ " : "") + WardrobeManager.prettySkinName(skinId)),
+                    Text.literal((active ? "§6✔ " : "") + WardrobeManager.prettySkinName(skinId)),
                     b -> {
                         cfg.selectedSkin = skinId;
                         cfg.skinEnabled = !"default".equals(skinId);
@@ -135,7 +175,7 @@ public class AbyssWardrobeScreen extends Screen {
             ).dimensions(rightColX, y + 26, rightColW, 20).build());
 
             addDrawableChild(ButtonWidget.builder(
-                Text.literal("Skin Model: §b" + cfg.skinModel.toUpperCase()),
+                Text.literal("Skin Model: §6" + cfg.skinModel.toUpperCase()),
                 b -> {
                     cfg.skinModel = switch (cfg.skinModel) {
                         case "auto" -> "wide";
@@ -159,6 +199,7 @@ public class AbyssWardrobeScreen extends Screen {
             int halfW = (rightColW - 6) / 2;
             addDrawableChild(ButtonWidget.builder(Text.literal("Sync From Launcher"), b -> {
                 WardrobeManager.reloadFromLauncher();
+                if (this.client != null) AbyssCosmeticsSync.loadLocalManifest(this.client.runDirectory.toPath());
                 init();
             }).dimensions(rightColX, y + 108, halfW, 20).build());
 

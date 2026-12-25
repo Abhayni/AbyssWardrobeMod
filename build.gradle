@@ -11,11 +11,22 @@ base {
 }
 
 def isMc1219Plus = project.minecraft_version in ['1.21.9', '1.21.10', '1.21.11']
+def isMcPre1212 = project.minecraft_version in ['1.20.4', '1.20.6', '1.21', '1.21.1']
+
 if (isMc1219Plus) {
     sourceSets {
         main {
             java {
                 srcDirs = ['src/mc_1_21_9/java']
+            }
+        }
+    }
+} else if (isMcPre1212) {
+    sourceSets {
+        main {
+            java {
+                srcDirs = ['src/main/java', 'src/mc_pre_1_21_2/java']
+                exclude 'com/abysslauncher/wardrobe/AbyssCosmeticsFeatureRenderer.java'
             }
         }
     }
