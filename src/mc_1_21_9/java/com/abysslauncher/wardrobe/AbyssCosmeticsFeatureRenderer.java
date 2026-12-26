@@ -78,53 +78,81 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
             }
         }
 
-        // 2. Back Twin Katanas
+        // 2. Back Cosmetics (Scythe / Jetpack / Backpack / Twin Katanas)
         String backId = equipped.getOrDefault("back", "");
         if (cfg.backEnabled && !backId.isEmpty()) {
-            RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.texKatana());
+            final String fBackId = backId;
+            RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.resolveBackTexture(fBackId));
             if (layer != null) {
+                int bLight = fBackId.contains("scythe") || fBackId.contains("jetpack") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
                 queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
                     MatrixStack ms = new MatrixStack();
                     ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
                     ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
-                    AbyssCosmeticGeometry.drawTwinKatanas(ms, sink(vc, light), sneaking);
+                    AbyssCosmeticGeometry.drawBackCosmetic(ms, sink(vc, bLight), fBackId, ageTicks, sneaking);
                 });
             }
         }
 
-        // 3. Head Cosmetics (Halo / Crown / Shadow Horns)
+        // 3. Head & Face Cosmetics (Halo / Crown / Horns / Wizard Hat / Neko Ears / Masks / Visor)
         String headId = equipped.getOrDefault("head", "");
-        if (cfg.headCosmeticsEnabled && !headId.isEmpty()) {
+        String faceId = equipped.getOrDefault("face", "");
+        if (cfg.headCosmeticsEnabled && (!headId.isEmpty() || !faceId.isEmpty())) {
             matrices.push();
             model.head.applyTransform(matrices);
-            if (headId.contains("halo")) {
-                RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.texHalo());
+            if (!headId.isEmpty()) {
+                final String fHeadId = headId;
+                RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.resolveHeadTexture(fHeadId));
                 if (layer != null) {
-                    queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
-                        MatrixStack ms = new MatrixStack();
-                        ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
-                        ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
-                        AbyssCosmeticGeometry.drawMagmaHalo(ms, sink(vc, AbyssCosmeticGeometry.FULL_BRIGHT), ageTicks);
-                    });
+                    if (fHeadId.contains("halo")) {
+                        queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
+                            MatrixStack ms = new MatrixStack();
+                            ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
+                            ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
+                            AbyssCosmeticGeometry.drawMagmaHalo(ms, sink(vc, AbyssCosmeticGeometry.FULL_BRIGHT), ageTicks);
+                        });
+                    } else if (fHeadId.contains("crown")) {
+                        queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
+                            MatrixStack ms = new MatrixStack();
+                            ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
+                            ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
+                            AbyssCosmeticGeometry.drawCyberCrown(ms, sink(vc, AbyssCosmeticGeometry.FULL_BRIGHT), ageTicks);
+                        });
+                    } else if (fHeadId.contains("horns")) {
+                        int hLight = fHeadId.contains("nether") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
+                        queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
+                            MatrixStack ms = new MatrixStack();
+                            ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
+                            ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
+                            AbyssCosmeticGeometry.drawShadowHorns(ms, sink(vc, hLight));
+                        });
+                    } else if (fHeadId.contains("wizard")) {
+                        queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
+                            MatrixStack ms = new MatrixStack();
+                            ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
+                            ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
+                            AbyssCosmeticGeometry.drawWizardHat(ms, sink(vc, light));
+                        });
+                    } else if (fHeadId.contains("ears") || fHeadId.contains("neko")) {
+                        queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
+                            MatrixStack ms = new MatrixStack();
+                            ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
+                            ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
+                            AbyssCosmeticGeometry.drawNekoEars(ms, sink(vc, AbyssCosmeticGeometry.FULL_BRIGHT));
+                        });
+                    }
                 }
-            } else if (headId.contains("crown")) {
-                RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.texGold());
+            }
+            if (!faceId.isEmpty()) {
+                final String fFaceId = faceId;
+                RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.resolveFaceTexture(fFaceId));
                 if (layer != null) {
+                    int fLight = fFaceId.contains("visor") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
                     queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
                         MatrixStack ms = new MatrixStack();
                         ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
                         ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
-                        AbyssCosmeticGeometry.drawCyberCrown(ms, sink(vc, AbyssCosmeticGeometry.FULL_BRIGHT), ageTicks);
-                    });
-                }
-            } else if (headId.contains("horns")) {
-                RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.texObsidian());
-                if (layer != null) {
-                    queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
-                        MatrixStack ms = new MatrixStack();
-                        ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());
-                        ms.peek().getNormalMatrix().set(baseEntry.getNormalMatrix());
-                        AbyssCosmeticGeometry.drawShadowHorns(ms, sink(vc, light));
+                        AbyssCosmeticGeometry.drawFaceMask(ms, sink(vc, fLight), fFaceId);
                     });
                 }
             }
@@ -138,7 +166,8 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
             final String fPetId = petId;
             RenderLayer layer = cutoutNoCull(AbyssCosmeticGeometry.resolvePetTexture(fPetId));
             if (layer != null) {
-                int petLight = fPetId.contains("phoenix") || fPetId.contains("wisp") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
+                int petLight = (fPetId.contains("phoenix") || fPetId.contains("wisp") || fPetId.contains("spirit") || fPetId.contains("robot") || fPetId.contains("slime"))
+                    ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
                 queue.submitCustom(matrices, layer, (baseEntry, vc) -> {
                     MatrixStack ms = new MatrixStack();
                     ms.peek().getPositionMatrix().set(baseEntry.getPositionMatrix());

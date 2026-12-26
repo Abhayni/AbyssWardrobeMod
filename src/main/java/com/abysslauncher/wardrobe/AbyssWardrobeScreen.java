@@ -12,8 +12,9 @@ import java.util.List;
 
 public class AbyssWardrobeScreen extends Screen {
     private final Screen parent;
-    private String activeTab = "capes"; // capes | skins | options
+    private String activeTab = "capes"; // capes | 3d | skins | options
     private int previewAngle = 210;
+    private int capePage = 0;
     private boolean backgroundRenderedThisFrame = false;
 
     public AbyssWardrobeScreen(Screen parent) {
@@ -69,9 +70,17 @@ public class AbyssWardrobeScreen extends Screen {
             capes.add("none");
             for (String custom : WardrobeManager.listCustomCapes()) capes.add("file:" + custom);
 
+            int perPage = 8;
+            int totalPages = Math.max(1, (capes.size() + perPage - 1) / perPage);
+            if (capePage >= totalPages) capePage = totalPages - 1;
+            if (capePage < 0) capePage = 0;
+            int startIdx = capePage * perPage;
+            int endIdx = Math.min(capes.size(), startIdx + perPage);
+
             int colW = (rightColW - 6) / 2;
-            for (int i = 0; i < Math.min(capes.size(), 10); i++) {
-                final String capeId = capes.get(i);
+            for (int idx = startIdx; idx < endIdx; idx++) {
+                int i = idx - startIdx;
+                final String capeId = capes.get(idx);
                 boolean active = capeId.equals(cfg.selectedCape);
                 int cx = rightColX + (i % 2) * (colW + 6);
                 int cy = y + (i / 2) * 24;
@@ -86,6 +95,17 @@ public class AbyssWardrobeScreen extends Screen {
                     }
                 ).dimensions(cx, cy, colW, 20).build());
             }
+            // Page navigation row
+            int navY = y + 4 * 24 + 4;
+            int pgBtnW = 64;
+            addDrawableChild(ButtonWidget.builder(Text.literal("◀ Prev"), b -> {
+                if (capePage > 0) { capePage--; init(); }
+            }).dimensions(rightColX, navY, pgBtnW, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Next ▶"), b -> {
+                if (capePage + 1 < totalPages) { capePage++; init(); }
+            }).dimensions(rightColX + rightColW - pgBtnW, navY, pgBtnW, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Page " + (capePage + 1) + "/" + totalPages), b -> {})
+                .dimensions(rightColX + pgBtnW + 4, navY, rightColW - pgBtnW * 2 - 8, 20).build());
         } else if ("3d".equals(activeTab)) {
             addDrawableChild(ButtonWidget.builder(
                 Text.literal("3D Flapping Wings: " + (cfg.wingsEnabled ? "§aON" : "§cOFF")),

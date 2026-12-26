@@ -21,7 +21,9 @@ import java.util.stream.Stream;
 public class WardrobeManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static final String[] BUILTIN_CAPES = {
-        "abyss_vortex", "abyss_void", "neon_rift", "cyber_cyan", "crimson_core", "emerald_pulse"
+        "abyss_vortex", "abyss_void", "blood_moon", "galaxy_rift", "glacier_frost",
+        "sakura_bloom", "toxic_neon", "royal_gold", "neon_rift", "cyber_cyan",
+        "crimson_core", "emerald_pulse"
     };
 
     public static class WardrobeConfig {

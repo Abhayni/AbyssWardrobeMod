@@ -91,19 +91,23 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.0
-          name: "Abyss Wardrobe v1.6.0 (Abyss Essentials: Party, Notifications, Screenshots, Friends, Emotes, Zoom & 3D Cosmetics)"
+          tag_name: v1.7.0
+          name: "Abyss Wardrobe v1.7.0 (72 FREE Cosmetics Drop: 17 Wings, 12 Capes, Scythe, Jetpack, Masks, Hats & 9 Pets)"
           body: |
-            ## Abyss Wardrobe v1.6.0 — Complete FREE Essential-Style Suite (14 Fabric MC Versions: `1.20.4 – 1.21.11`)
+            ## Abyss Wardrobe v1.7.0 — Mega Cosmetics Drop + Full FREE Essential-Style Suite (14 Fabric MC Versions: `1.20.4 – 1.21.11`)
             Created by **Abhay (@Abhayni)** — **100% FREE forever!**
 
+            ### New in v1.7.0
+            - **12 New 3D Animated Wings** (Sakura Blossom, Toxic Venom, Blood Moon Bat, Mechanical Chrono, Aurora Butterfly, Phoenix Flare, Shadow Eclipse, Ice Frostbite, Galaxy Rift, Nether Wyrm, Ender Sovereign, Crystal Prism) — **17 total!**
+            - **6 New Built-in Capes** with in-game **`[K]`** pagination (Blood Moon, Galaxy Rift, Glacier Frost, Sakura Bloom, Toxic Neon, Royal Gold) — **12 total!**
+            - **New Back 3D Models:** Crimson Abyss War Scythe, Inferno Thruster Jetpack (animated flames!), Abyss Dragon Backpack
+            - **New Head & Face 3D Models:** Abyss Archmage Wizard Hat, Sakura Neko Ears, Crimson Oni Demon Mask, Void Kitsune Mask, Neon Cyber Visor
+            - **5 New 3D Pets:** Golden Ember Bee, Mini Cyber Drone Bot, Glowing Baby Slime, Vampire Shadow Bat, Ember Spirit Fox — **9 total!**
+            - **New Auras, Trails & Particles:** Sakura Petal, Glacier Frost, Galaxy Starlight, Shadow Storm, Toxic Acid & Soul Fire effects!
+
             ### All In-Game Keybinds
-            - **`[K]`** — **Abyss Wardrobe 3D** (Skins, Capes, `3D` tab for Wings, Halo, Horns, Pet, Katanas & Particles)
-            - **`[P]`** — **Abyss Party** (Create/Leave, Privacy, Copy Invite, Member List & Party Chat)
-            - **`[N]`** — **Abyss Notifications** (Unified Alert Center, Mute & Clear All)
-            - **`[I]`** — **Abyss Screenshots** (Local Gallery, Open, Delete & Open Folder)
-            - **`[H]`** — **Abyss Friends & Chat** (Online/Offline count, Chat tab, Copy Invite & Copy ID)
-            - **`[B]`** — **Radial Emote Wheel** (8 emotes with particle bursts)
-            - **`[C]` (Hold)** — **Smooth Zoom** (Exact FOV restore)
+            - **`[K]`** — **Abyss Wardrobe 3D** (Skins, paginated Capes, `3D` tab toggles)
+            - **`[P]`** — **Abyss Party** | **`[N]`** — **Notifications** | **`[I]`** — **Screenshots**
+            - **`[H]`** — **Friends & Chat** | **`[B]`** — **Emote Wheel** | **`[C]` (Hold)** — **Zoom**
           files: jars/**/*.jar
           make_latest: "true"

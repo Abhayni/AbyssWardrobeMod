@@ -55,38 +55,49 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
             }
         }
 
-        // 2. Back Twin Katanas
+        // 2. Back Cosmetics (Scythe / Jetpack / Backpack / Twin Katanas)
         String backId = equipped.getOrDefault("back", "");
         if (cfg.backEnabled && !backId.isEmpty()) {
-            Identifier katanaTex = AbyssCosmeticGeometry.texKatana();
-            if (katanaTex != null) {
-                AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(katanaTex)), light);
-                AbyssCosmeticGeometry.drawTwinKatanas(matrices, sink, sneaking);
+            Identifier backTex = AbyssCosmeticGeometry.resolveBackTexture(backId);
+            if (backTex != null) {
+                int bLight = backId.contains("scythe") || backId.contains("jetpack") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
+                AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(backTex)), bLight);
+                AbyssCosmeticGeometry.drawBackCosmetic(matrices, sink, backId, ageTicks, sneaking);
             }
         }
 
-        // 3. Head Cosmetics (Halo / Crown / Shadow Horns — follow head rotation 1:1!)
+        // 3. Head & Face Cosmetics (Halo / Crown / Horns / Wizard Hat / Neko Ears / Masks / Visor)
         String headId = equipped.getOrDefault("head", "");
-        if (cfg.headCosmeticsEnabled && !headId.isEmpty()) {
+        String faceId = equipped.getOrDefault("face", "");
+        if (cfg.headCosmeticsEnabled && (!headId.isEmpty() || !faceId.isEmpty())) {
             matrices.push();
             applyHeadTransform(model.head, matrices);
-            if (headId.contains("halo")) {
-                Identifier tex = AbyssCosmeticGeometry.texHalo();
+            if (!headId.isEmpty()) {
+                Identifier tex = AbyssCosmeticGeometry.resolveHeadTexture(headId);
                 if (tex != null) {
-                    AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), AbyssCosmeticGeometry.FULL_BRIGHT);
-                    AbyssCosmeticGeometry.drawMagmaHalo(matrices, sink, ageTicks);
+                    if (headId.contains("halo")) {
+                        AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), AbyssCosmeticGeometry.FULL_BRIGHT);
+                        AbyssCosmeticGeometry.drawMagmaHalo(matrices, sink, ageTicks);
+                    } else if (headId.contains("crown")) {
+                        AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), AbyssCosmeticGeometry.FULL_BRIGHT);
+                        AbyssCosmeticGeometry.drawCyberCrown(matrices, sink, ageTicks);
+                    } else if (headId.contains("horns")) {
+                        AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), headId.contains("nether") ? AbyssCosmeticGeometry.FULL_BRIGHT : light);
+                        AbyssCosmeticGeometry.drawShadowHorns(matrices, sink);
+                    } else if (headId.contains("wizard")) {
+                        AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), light);
+                        AbyssCosmeticGeometry.drawWizardHat(matrices, sink);
+                    } else if (headId.contains("ears") || headId.contains("neko")) {
+                        AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), AbyssCosmeticGeometry.FULL_BRIGHT);
+                        AbyssCosmeticGeometry.drawNekoEars(matrices, sink);
+                    }
                 }
-            } else if (headId.contains("crown")) {
-                Identifier tex = AbyssCosmeticGeometry.texGold();
-                if (tex != null) {
-                    AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), AbyssCosmeticGeometry.FULL_BRIGHT);
-                    AbyssCosmeticGeometry.drawCyberCrown(matrices, sink, ageTicks);
-                }
-            } else if (headId.contains("horns")) {
-                Identifier tex = AbyssCosmeticGeometry.texObsidian();
-                if (tex != null) {
-                    AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(tex)), light);
-                    AbyssCosmeticGeometry.drawShadowHorns(matrices, sink);
+            }
+            if (!faceId.isEmpty()) {
+                Identifier fTex = AbyssCosmeticGeometry.resolveFaceTexture(faceId);
+                if (fTex != null) {
+                    AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(fTex)), faceId.contains("visor") ? AbyssCosmeticGeometry.FULL_BRIGHT : light);
+                    AbyssCosmeticGeometry.drawFaceMask(matrices, sink, faceId);
                 }
             }
             matrices.pop();
@@ -98,7 +109,8 @@ public class AbyssCosmeticsFeatureRenderer extends FeatureRenderer<PlayerEntityR
         if (cfg.petEnabled && !petId.isEmpty()) {
             Identifier petTex = AbyssCosmeticGeometry.resolvePetTexture(petId);
             if (petTex != null) {
-                int petLight = petId.contains("phoenix") || petId.contains("wisp") ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
+                int petLight = (petId.contains("phoenix") || petId.contains("wisp") || petId.contains("spirit") || petId.contains("robot") || petId.contains("slime"))
+                    ? AbyssCosmeticGeometry.FULL_BRIGHT : light;
                 AbyssCosmeticGeometry.QuadSink sink = createSink(vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(petTex)), petLight);
                 AbyssCosmeticGeometry.drawShoulderPet(matrices, sink, petId, ageTicks);
             }
