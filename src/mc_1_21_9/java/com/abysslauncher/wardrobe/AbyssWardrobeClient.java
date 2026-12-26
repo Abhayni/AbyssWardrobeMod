@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class AbyssWardrobeClient implements ClientModInitializer {
@@ -21,30 +22,33 @@ public class AbyssWardrobeClient implements ClientModInitializer {
     private static boolean isZooming = false;
     private static int savedFov = 70;
 
+    private static final KeyBinding.Category ABYSS_CATEGORY =
+        KeyBinding.Category.create(Identifier.tryParse("abysswardrobe:main"));
+
     @Override
     public void onInitializeClient() {
         WardrobeManager.init();
 
         openWardrobeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Wardrobe (Skins & 3D)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "Abyss Launcher"
+            "Abyss Wardrobe (Skins & 3D)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, ABYSS_CATEGORY
         ));
         emoteWheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Emote Wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "Abyss Launcher"
+            "Abyss Emote Wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, ABYSS_CATEGORY
         ));
         friendsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Friends Overlay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "Abyss Launcher"
+            "Abyss Friends Overlay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, ABYSS_CATEGORY
         ));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Zoom (Hold)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "Abyss Launcher"
+            "Abyss Zoom (Hold)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, ABYSS_CATEGORY
         ));
         partyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Party", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "Abyss Launcher"
+            "Abyss Party", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, ABYSS_CATEGORY
         ));
         notifKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Notifications", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "Abyss Launcher"
+            "Abyss Notifications", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, ABYSS_CATEGORY
         ));
         shotsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Screenshots", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, "Abyss Launcher"
+            "Abyss Screenshots", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, ABYSS_CATEGORY
         ));
 
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
