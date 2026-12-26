@@ -91,16 +91,19 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.5.0
-          name: "Abyss Wardrobe v1.5.0 (Essential-Style Home Screen, Friend Worlds, Chat & Invites)"
+          tag_name: v1.6.0
+          name: "Abyss Wardrobe v1.6.0 (Abyss Essentials: Party, Notifications, Screenshots, Friends, Emotes, Zoom & 3D Cosmetics)"
           body: |
-            ## Abyss Wardrobe v1.5.0 (All 14 Fabric Minecraft Versions: 1.20.4 – 1.21.11)
-            Created by **Abhay (@Abhayni)** for **Abyss Launcher** (PC & Android)!
+            ## Abyss Wardrobe v1.6.0 — Complete FREE Essential-Style Suite (14 Fabric MC Versions: `1.20.4 – 1.21.11`)
+            Created by **Abhay (@Abhayni)** — **100% FREE forever!**
 
-            ### New in v1.5.0
-            - **Home Screen (`TitleScreen`) Essential-Style Panel:** Quick **`Friends (X Online)`**, **`Wardrobe [K]`**, and **`Emotes [B]`** buttons + Magma summary card showing your player name, active 3D cosmetic count, and Online/Offline friends!
-            - **Multiplayer Screen (`MultiplayerScreen`):** Added **`Friend Worlds`** button right on the server list screen.
-            - **Upgraded `[H]` Friends Overlay:** Live **Online / Offline** counter, **`Friends` & `Chat`** tabs (local chat persistence in `chat_cache.json`), **`Copy Invite`** for current Server / LAN World, and **`Copy ID`**.
-            - Includes everything from **v1.4.0**: High-detail multi-ring Magma Halo, 5-segment curved Shadow Horns, layered Ember Phoenix pet, flapping Wings, Twin Katanas, Emote Wheel `[B]`, Smooth Zoom `[C]`, and zero-blur-crash fallback.
+            ### All In-Game Keybinds
+            - **`[K]`** — **Abyss Wardrobe 3D** (Skins, Capes, `3D` tab for Wings, Halo, Horns, Pet, Katanas & Particles)
+            - **`[P]`** — **Abyss Party** (Create/Leave, Privacy, Copy Invite, Member List & Party Chat)
+            - **`[N]`** — **Abyss Notifications** (Unified Alert Center, Mute & Clear All)
+            - **`[I]`** — **Abyss Screenshots** (Local Gallery, Open, Delete & Open Folder)
+            - **`[H]`** — **Abyss Friends & Chat** (Online/Offline count, Chat tab, Copy Invite & Copy ID)
+            - **`[B]`** — **Radial Emote Wheel** (8 emotes with particle bursts)
+            - **`[C]` (Hold)** — **Smooth Zoom** (Exact FOV restore)
           files: jars/**/*.jar
           make_latest: "true"

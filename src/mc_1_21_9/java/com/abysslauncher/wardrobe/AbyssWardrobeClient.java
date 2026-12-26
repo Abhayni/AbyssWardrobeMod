@@ -8,23 +8,43 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRe
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class AbyssWardrobeClient implements ClientModInitializer {
     private static KeyBinding openWardrobeKey;
-    private static final KeyBinding.Category ABYSS_CATEGORY =
-        KeyBinding.Category.create(Identifier.tryParse("abysswardrobe:main"));
+    private static KeyBinding emoteWheelKey;
+    private static KeyBinding friendsKey;
+    private static KeyBinding zoomKey;
+    private static KeyBinding partyKey;
+    private static KeyBinding notifKey;
+    private static KeyBinding shotsKey;
+    private static boolean isZooming = false;
+    private static int savedFov = 70;
 
     @Override
     public void onInitializeClient() {
         WardrobeManager.init();
 
         openWardrobeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            "Abyss Wardrobe (Skins & Capes)",
-            InputUtil.Type.KEYSYM,
-            GLFW.GLFW_KEY_K,
-            ABYSS_CATEGORY
+            "Abyss Wardrobe (Skins & 3D)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "Abyss Launcher"
+        ));
+        emoteWheelKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Emote Wheel", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, "Abyss Launcher"
+        ));
+        friendsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Friends Overlay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "Abyss Launcher"
+        ));
+        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Zoom (Hold)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "Abyss Launcher"
+        ));
+        partyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Party", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "Abyss Launcher"
+        ));
+        notifKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Notifications", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "Abyss Launcher"
+        ));
+        shotsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Screenshots", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, "Abyss Launcher"
         ));
 
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
@@ -35,8 +55,32 @@ public class AbyssWardrobeClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openWardrobeKey.wasPressed()) {
-                if (client.player != null) {
-                    client.setScreen(new AbyssWardrobeScreen(client.currentScreen));
+                if (client.player != null) client.setScreen(new AbyssWardrobeScreen(client.currentScreen));
+            }
+            while (emoteWheelKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssEmoteWheelScreen(client.currentScreen));
+            }
+            while (friendsKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssFriendsScreen(client.currentScreen));
+            }
+            while (partyKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssPartyScreen(client.currentScreen));
+            }
+            while (notifKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssNotificationsScreen(client.currentScreen));
+            }
+            while (shotsKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssScreenshotsScreen(client.currentScreen));
+            }
+            if (client.options != null) {
+                boolean wantZoom = zoomKey.isPressed() && client.currentScreen == null;
+                if (wantZoom && !isZooming) {
+                    savedFov = client.options.getFov().getValue();
+                    client.options.getFov().setValue(Math.max(30, Math.round(savedFov * 0.35f)));
+                    isZooming = true;
+                } else if (!wantZoom && isZooming) {
+                    client.options.getFov().setValue(savedFov);
+                    isZooming = false;
                 }
             }
             AbyssCosmeticParticles.tick(client);

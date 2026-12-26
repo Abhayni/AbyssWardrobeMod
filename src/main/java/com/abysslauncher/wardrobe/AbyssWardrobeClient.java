@@ -15,6 +15,9 @@ public class AbyssWardrobeClient implements ClientModInitializer {
     private static KeyBinding emoteWheelKey;
     private static KeyBinding friendsKey;
     private static KeyBinding zoomKey;
+    private static KeyBinding partyKey;
+    private static KeyBinding notifKey;
+    private static KeyBinding shotsKey;
     private static boolean isZooming = false;
     private static int savedFov = 70;
 
@@ -34,6 +37,15 @@ public class AbyssWardrobeClient implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "Abyss Zoom (Hold)", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "Abyss Launcher"
         ));
+        partyKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Party", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "Abyss Launcher"
+        ));
+        notifKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Notifications", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "Abyss Launcher"
+        ));
+        shotsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "Abyss Screenshots", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, "Abyss Launcher"
+        ));
 
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
             if (entityRenderer instanceof PlayerEntityRenderer playerRenderer) {
@@ -50,6 +62,15 @@ public class AbyssWardrobeClient implements ClientModInitializer {
             }
             while (friendsKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new AbyssFriendsScreen(client.currentScreen));
+            }
+            while (partyKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssPartyScreen(client.currentScreen));
+            }
+            while (notifKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssNotificationsScreen(client.currentScreen));
+            }
+            while (shotsKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new AbyssScreenshotsScreen(client.currentScreen));
             }
             if (client.options != null) {
                 boolean wantZoom = zoomKey.isPressed() && client.currentScreen == null;
