@@ -16,11 +16,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Abyss Essentials — Unified Notification Center (keybind: [N]).
- * Displays friend, party, world invite & system notifications from `notifications_cache.json`.
+ * Abyss Essentials — Redesigned Unified Notification Center (keybind: [N]).
+ * Card-based alert rows, Mute toggle switch, Clear All danger button & unified nav bar.
  */
 public class AbyssNotificationsScreen extends Screen {
+    private record BtnDraw(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style) {}
+
     private final Screen parent;
+    private final List<BtnDraw> buttons = new ArrayList<>();
     private final List<String> items = new ArrayList<>();
     private boolean muted = false;
     private boolean backgroundRenderedThisFrame = false;
@@ -28,6 +31,11 @@ public class AbyssNotificationsScreen extends Screen {
     public AbyssNotificationsScreen(Screen parent) {
         super(Text.literal("Abyss Notifications"));
         this.parent = parent;
+    }
+
+    private void addBtn(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(""), action).dimensions(x, y, w, h).build());
+        buttons.add(new BtnDraw(x, y, w, h, label, style));
     }
 
     private Path cacheFile() {
@@ -42,9 +50,7 @@ public class AbyssNotificationsScreen extends Screen {
             JsonObject obj = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject();
             if (obj.has("muted")) muted = obj.get("muted").getAsBoolean();
             if (obj.has("items") && obj.get("items").isJsonArray()) {
-                for (JsonElement el : obj.getAsJsonArray("items")) {
-                    items.add(el.getAsString());
-                }
+                for (JsonElement el : obj.getAsJsonArray("items")) items.add(el.getAsString());
             }
         } catch (Throwable ignored) {}
     }
@@ -66,22 +72,35 @@ public class AbyssNotificationsScreen extends Screen {
     @Override
     protected void init() {
         this.clearChildren();
+        buttons.clear();
         loadNotifications();
-        int panelW = Math.min(410, this.width - 36);
-        int panelH = Math.min(255, this.height - 36);
-        int left = (this.width - panelW) / 2;
-        int top = (this.height - panelH) / 2;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Mute: " + (muted ? "§cON" : "§aOFF")), b -> {
-            muted = !muted; saveNotifications(); init();
-        }).dimensions(left + 14, top + panelH - 28, 84, 20).build());
+        int w = Math.min(460, this.width - 32);
+        int h = Math.min(286, this.height - 28);
+        int left = (this.width - w) / 2;
+        int top = (this.height - h) / 2;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Clear All"), b -> {
-            items.clear(); saveNotifications(); init();
-        }).dimensions(left + 104, top + panelH - 28, 76, 20).build());
+        // Unified Top Nav Bar hitboxes
+        int navY = top + 33;
+        int count = AbyssUi.NAV_IDS.length;
+        int gap = 4;
+        int tabW = (w - 16 - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            final String nid = AbyssUi.NAV_IDS[i];
+            int tx = left + 8 + i * (tabW + gap);
+            addDrawableChild(ButtonWidget.builder(Text.literal(""), b -> AbyssUi.switchTo(this.client, nid, this.parent))
+                .dimensions(tx, navY + 3, tabW, 16).build());
+        }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> this.close())
-            .dimensions(left + panelW - 86, top + panelH - 28, 72, 20).build());
+        int fy = top + h - 25;
+        addBtn(left + 12, fy, 96, 19, muted ? "Alerts: §cMUTED" : "Alerts: §aON",
+            muted ? AbyssUi.BtnStyle.DANGER : AbyssUi.BtnStyle.SUCCESS,
+            b -> { muted = !muted; saveNotifications(); init(); });
+
+        addBtn(left + 114, fy, 78, 19, "Clear All", AbyssUi.BtnStyle.SECONDARY,
+            b -> { items.clear(); saveNotifications(); init(); });
+
+        addBtn(left + w - 74, fy, 64, 19, "Done", AbyssUi.BtnStyle.SECONDARY, b -> this.close());
     }
 
     @Override
@@ -91,7 +110,7 @@ public class AbyssNotificationsScreen extends Screen {
         try {
             super.renderBackground(context, mouseX, mouseY, delta);
         } catch (IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
-            context.fill(0, 0, this.width, this.height, 0xA80C0607);
+            context.fill(0, 0, this.width, this.height, AbyssUi.BACKDROP);
         }
     }
 
@@ -99,31 +118,42 @@ public class AbyssNotificationsScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         try {
             this.renderBackground(context, mouseX, mouseY, delta);
-            int panelW = Math.min(410, this.width - 36);
-            int panelH = Math.min(255, this.height - 36);
-            int left = (this.width - panelW) / 2;
-            int top = (this.height - panelH) / 2;
+            int w = Math.min(460, this.width - 32);
+            int h = Math.min(286, this.height - 28);
+            int left = (this.width - w) / 2;
+            int top = (this.height - h) / 2;
 
-            context.fill(left, top, left + panelW, top + panelH, 0xE612090B);
-            context.fill(left, top, left + panelW, top + 1, 0xCCFF6B2B);
-            context.fill(left, top + panelH - 1, left + panelW, top + panelH, 0x88FF6B2B);
-            context.fill(left, top, left + 1, top + panelH, 0x99FF6B2B);
-            context.fill(left + panelW - 1, top, left + panelW, top + panelH, 0x99FF6B2B);
+            AbyssUi.drawWindow(context, this.textRenderer, left, top, w, h,
+                "§6Abyss Alerts",
+                "§7" + items.size() + " Notification(s) §7• " + (muted ? "§cMuted" : "§aActive"),
+                "KEY: N");
 
-            context.drawTextWithShadow(this.textRenderer, Text.literal("§6✦ Abyss Notifications §7— [N]"), left + 14, top + 13, 0xFFFFFFFF);
-            context.fill(left + 12, top + 34, left + panelW - 12, top + panelH - 38, 0x66000000);
-
-            int y = top + 42;
+            int y = top + 64;
             if (items.isEmpty()) {
-                context.drawTextWithShadow(this.textRenderer, Text.literal("§7All caught up! No unread notifications."), left + 18, y + 6, 0xFF94A3B8);
-                context.drawTextWithShadow(this.textRenderer, Text.literal("§a✓ Friend, Party & World alerts appear here."), left + 18, y + 22, 0xFFCBD5E1);
+                AbyssUi.drawCard(context, left + 16, y + 6, w - 32, h - 116, false, AbyssUi.ACCENT_GREEN);
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§a✓ All Caught Up!"), left + w / 2, y + 48, AbyssUi.ACCENT_GREEN);
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§7Friend requests, party invites & world alerts appear here."), left + w / 2, y + 66, AbyssUi.TEXT_MUTED);
             } else {
-                for (int i = 0; i < Math.min(items.size(), 9); i++) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§6• §f" + items.get(i)), left + 18, y + i * 16, 0xFFFFFFFF);
+                for (int i = 0; i < Math.min(items.size(), 6); i++) {
+                    int cy = y + i * 28;
+                    boolean hov = AbyssUi.hit(mouseX, mouseY, left + 12, cy, w - 24, 24);
+                    int acc = (i % 3 == 0) ? AbyssUi.ACCENT_ORANGE : (i % 3 == 1 ? AbyssUi.ACCENT_CYAN : AbyssUi.ACCENT_PURPLE);
+                    AbyssUi.drawCard(context, left + 12, cy, w - 24, 24, hov, acc);
+                    context.drawTextWithShadow(this.textRenderer, Text.literal("§f" + items.get(i)), left + 22, cy + 8, AbyssUi.TEXT_WHITE);
                 }
             }
 
+            AbyssUi.drawFooterStrip(context, this.textRenderer, left, top, w, h, "");
+
             super.render(context, mouseX, mouseY, delta);
+
+            AbyssUi.drawNavBar(context, this.textRenderer, left, top + 33, w, "alerts", mouseX, mouseY);
+            for (BtnDraw bd : buttons) {
+                boolean hov = AbyssUi.hit(mouseX, mouseY, bd.x, bd.y, bd.w, bd.h);
+                AbyssUi.drawButton(context, this.textRenderer, bd.x, bd.y, bd.w, bd.h, bd.label, bd.style, hov);
+            }
         } finally {
             this.backgroundRenderedThisFrame = false;
         }

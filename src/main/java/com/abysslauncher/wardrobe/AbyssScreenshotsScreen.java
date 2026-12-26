@@ -14,17 +14,26 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Abyss Essentials — Local Screenshot Gallery (keybind: [I]).
- * Lists screenshots in `<gameDir>/screenshots/` with quick Open Folder & Delete actions.
+ * Abyss Essentials — Redesigned Local Screenshot Gallery (keybind: [I]).
+ * Card rows with file icon badge, size pill, cyan Open / crimson Del buttons & unified nav bar.
  */
 public class AbyssScreenshotsScreen extends Screen {
+    private record BtnDraw(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style) {}
+
     private final Screen parent;
+    private final List<BtnDraw> buttons = new ArrayList<>();
     private final List<Path> files = new ArrayList<>();
+    private int page = 0;
     private boolean backgroundRenderedThisFrame = false;
 
     public AbyssScreenshotsScreen(Screen parent) {
         super(Text.literal("Abyss Screenshots"));
         this.parent = parent;
+    }
+
+    private void addBtn(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(""), action).dimensions(x, y, w, h).build());
+        buttons.add(new BtnDraw(x, y, w, h, label, style));
     }
 
     private Path screenshotsDir() {
@@ -45,36 +54,59 @@ public class AbyssScreenshotsScreen extends Screen {
     @Override
     protected void init() {
         this.clearChildren();
+        buttons.clear();
         loadScreenshots();
-        int panelW = Math.min(430, this.width - 36);
-        int panelH = Math.min(265, this.height - 36);
-        int left = (this.width - panelW) / 2;
-        int top = (this.height - panelH) / 2;
 
-        int y = top + 40;
-        for (int i = 0; i < Math.min(files.size(), 7); i++) {
-            final Path f = files.get(i);
-            addDrawableChild(ButtonWidget.builder(Text.literal("Open"), b -> Util.getOperatingSystem().open(f.toFile()))
-                .dimensions(left + panelW - 110, y + i * 24, 46, 18).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("§cDel"), b -> {
-                try { Files.deleteIfExists(f); } catch (Throwable ignored) {}
-                init();
-            }).dimensions(left + panelW - 58, y + i * 24, 40, 18).build());
+        int w = Math.min(460, this.width - 32);
+        int h = Math.min(286, this.height - 28);
+        int left = (this.width - w) / 2;
+        int top = (this.height - h) / 2;
+
+        // Unified Top Nav Bar hitboxes
+        int navY = top + 33;
+        int count = AbyssUi.NAV_IDS.length;
+        int gap = 4;
+        int tabW = (w - 16 - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            final String nid = AbyssUi.NAV_IDS[i];
+            int tx = left + 8 + i * (tabW + gap);
+            addDrawableChild(ButtonWidget.builder(Text.literal(""), b -> AbyssUi.switchTo(this.client, nid, this.parent))
+                .dimensions(tx, navY + 3, tabW, 16).build());
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Open Folder"), b -> {
+        int perPage = 6;
+        int totalPages = Math.max(1, (files.size() + perPage - 1) / perPage);
+        if (page >= totalPages) page = totalPages - 1;
+        int start = page * perPage;
+        int end = Math.min(files.size(), start + perPage);
+
+        for (int i = start; i < end; i++) {
+            final Path f = files.get(i);
+            int ry = top + 64 + (i - start) * 30;
+            addBtn(left + w - 118, ry + 4, 48, 18, "Open", AbyssUi.BtnStyle.CYAN,
+                b -> Util.getOperatingSystem().open(f.toFile()));
+            addBtn(left + w - 64, ry + 4, 46, 18, "Del", AbyssUi.BtnStyle.DANGER, b -> {
+                try { Files.deleteIfExists(f); } catch (Throwable ignored) {}
+                init();
+            });
+        }
+
+        int fy = top + h - 25;
+        addBtn(left + 12, fy, 92, 19, "Open Folder", AbyssUi.BtnStyle.PRIMARY, b -> {
             Path dir = screenshotsDir();
             if (dir != null) {
                 try { Files.createDirectories(dir); } catch (Throwable ignored) {}
                 Util.getOperatingSystem().open(dir.toFile());
             }
-        }).dimensions(left + 14, top + panelH - 28, 92, 20).build());
+        });
+        addBtn(left + 110, fy, 68, 19, "Refresh", AbyssUi.BtnStyle.SECONDARY, b -> init());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), b -> init())
-            .dimensions(left + 112, top + panelH - 28, 68, 20).build());
+        if (totalPages > 1) {
+            addBtn(left + 190, fy, 24, 19, "◀", AbyssUi.BtnStyle.SECONDARY, b -> { if (page > 0) { page--; init(); } });
+            addBtn(left + 258, fy, 24, 19, "▶", AbyssUi.BtnStyle.SECONDARY, b -> { if (page + 1 < totalPages) { page++; init(); } });
+        }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> this.close())
-            .dimensions(left + panelW - 86, top + panelH - 28, 72, 20).build());
+        addBtn(left + w - 74, fy, 64, 19, "Done", AbyssUi.BtnStyle.SECONDARY, b -> this.close());
     }
 
     @Override
@@ -84,7 +116,7 @@ public class AbyssScreenshotsScreen extends Screen {
         try {
             super.renderBackground(context, mouseX, mouseY, delta);
         } catch (IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
-            context.fill(0, 0, this.width, this.height, 0xA80C0607);
+            context.fill(0, 0, this.width, this.height, AbyssUi.BACKDROP);
         }
     }
 
@@ -92,33 +124,59 @@ public class AbyssScreenshotsScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         try {
             this.renderBackground(context, mouseX, mouseY, delta);
-            int panelW = Math.min(430, this.width - 36);
-            int panelH = Math.min(265, this.height - 36);
-            int left = (this.width - panelW) / 2;
-            int top = (this.height - panelH) / 2;
+            int w = Math.min(460, this.width - 32);
+            int h = Math.min(286, this.height - 28);
+            int left = (this.width - w) / 2;
+            int top = (this.height - h) / 2;
 
-            context.fill(left, top, left + panelW, top + panelH, 0xE612090B);
-            context.fill(left, top, left + panelW, top + 1, 0xCCFF6B2B);
-            context.fill(left, top + panelH - 1, left + panelW, top + panelH, 0x88FF6B2B);
-            context.fill(left, top, left + 1, top + panelH, 0x99FF6B2B);
-            context.fill(left + panelW - 1, top, left + panelW, top + panelH, 0x99FF6B2B);
+            AbyssUi.drawWindow(context, this.textRenderer, left, top, w, h,
+                "§6Abyss Screenshots",
+                "§7" + files.size() + " Captured PNG(s) • Press [F2] in-game to snap!",
+                "KEY: I");
 
-            context.drawTextWithShadow(this.textRenderer, Text.literal("§6✦ Abyss Screenshots (" + files.size() + ") §7— [I]"), left + 14, top + 13, 0xFFFFFFFF);
-            int y = top + 40;
+            int y = top + 64;
             if (files.isEmpty()) {
-                context.drawTextWithShadow(this.textRenderer, Text.literal("§7No screenshots yet. Press [F2] in-game!"), left + 18, y + 12, 0xFF94A3B8);
+                AbyssUi.drawCard(context, left + 16, y + 6, w - 32, h - 116, false, AbyssUi.ACCENT_CYAN);
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§b✦ No Screenshots Yet"), left + w / 2, y + 48, AbyssUi.ACCENT_CYAN);
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§7Press [F2] inside Minecraft and manage shots here!"), left + w / 2, y + 66, AbyssUi.TEXT_MUTED);
             } else {
-                for (int i = 0; i < Math.min(files.size(), 7); i++) {
+                int perPage = 6;
+                int start = page * perPage;
+                int end = Math.min(files.size(), start + perPage);
+                for (int i = start; i < end; i++) {
                     Path f = files.get(i);
+                    int ry = y + (i - start) * 30;
+                    boolean hov = AbyssUi.hit(mouseX, mouseY, left + 12, ry, w - 24, 26);
+                    AbyssUi.drawCard(context, left + 12, ry, w - 24, 26, hov, AbyssUi.ACCENT_CYAN);
+                    // Mini icon square
+                    context.fill(left + 19, ry + 5, left + 35, ry + 21, 0xFF0A2A38);
+                    AbyssUi.drawBorder(context, left + 19, ry + 5, 16, 16, AbyssUi.ACCENT_CYAN);
+                    context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§b▣"), left + 27, ry + 9, AbyssUi.ACCENT_CYAN);
+
                     long kb = Math.max(1L, f.toFile().length() / 1024L);
                     String name = f.getFileName().toString();
                     if (name.length() > 30) name = name.substring(0, 27) + "...";
-                    context.fill(left + 12, y + i * 24 - 2, left + panelW - 12, y + i * 24 + 19, 0x66000000);
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§f" + name + " §8(" + kb + " KB)"), left + 18, y + i * 24 + 4, 0xFFFFFFFF);
+                    context.drawTextWithShadow(this.textRenderer, Text.literal("§f" + name), left + 42, ry + 5, AbyssUi.TEXT_WHITE);
+                    context.drawTextWithShadow(this.textRenderer, Text.literal("§8" + kb + " KB • PNG"), left + 42, ry + 15, AbyssUi.TEXT_MUTED);
                 }
             }
 
+            AbyssUi.drawFooterStrip(context, this.textRenderer, left, top, w, h, "");
+            if (files.size() > 6) {
+                int totalPages = (files.size() + 5) / 6;
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§7" + (page + 1) + "/" + totalPages), left + 236, top + h - 19, AbyssUi.TEXT_SOFT);
+            }
+
             super.render(context, mouseX, mouseY, delta);
+
+            AbyssUi.drawNavBar(context, this.textRenderer, left, top + 33, w, "shots", mouseX, mouseY);
+            for (BtnDraw bd : buttons) {
+                boolean hov = AbyssUi.hit(mouseX, mouseY, bd.x, bd.y, bd.w, bd.h);
+                AbyssUi.drawButton(context, this.textRenderer, bd.x, bd.y, bd.w, bd.h, bd.label, bd.style, hov);
+            }
         } finally {
             this.backgroundRenderedThisFrame = false;
         }

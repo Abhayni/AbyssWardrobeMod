@@ -6,20 +6,25 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Radial / grid Magma-themed Emote Wheel (keybind: [B]).
- * Triggers immediate client-side emote feedback + celebratory particle bursts.
+ * Redesigned Obsidian + Magma Radial Emote Wheel (keybind: [B]).
+ * Concentric glowing ring guides, 8 custom hover-highlighted emote cards & center Close pill.
  */
 public class AbyssEmoteWheelScreen extends Screen {
+    private record BtnDraw(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style) {}
+
     private static final String[][] EMOTES = {
-        { "wave", "Wave", "👋" },
-        { "dance", "Dance", "💃" },
-        { "victory", "Victory", "🏆" },
-        { "sit", "Sit", "🪑" },
-        { "bow", "Bow", "🙇" },
-        { "laugh", "Laugh", "😂" },
-        { "celebrate", "Celebrate", "🎉" },
-        { "backflip", "Backflip", "🔥" },
+        { "wave",      "§b✦ Wave" },
+        { "dance",     "§d♪ Dance" },
+        { "victory",   "§6★ Victory" },
+        { "sit",       "§a◆ Sit" },
+        { "bow",       "§7▼ Bow" },
+        { "laugh",     "§e☺ Laugh" },
+        { "celebrate", "§6✧ Celebrate" },
+        { "backflip",  "§c⚡ Backflip" },
     };
 
     private static volatile String activeEmote = "";
@@ -74,42 +79,97 @@ public class AbyssEmoteWheelScreen extends Screen {
     }
 
     private final Screen parent;
+    private final List<BtnDraw> buttons = new ArrayList<>();
+    private boolean backgroundRenderedThisFrame = false;
 
     public AbyssEmoteWheelScreen(Screen parent) {
         super(Text.literal("Abyss Emote Wheel"));
         this.parent = parent;
     }
 
+    private void addBtn(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(""), action).dimensions(x, y, w, h).build());
+        buttons.add(new BtnDraw(x, y, w, h, label, style));
+    }
+
     @Override
     protected void init() {
         this.clearChildren();
+        buttons.clear();
+
         int cx = this.width / 2;
-        int cy = this.height / 2;
-        int radius = Math.min(92, Math.min(this.width, this.height) / 3);
+        int cy = this.height / 2 + 6;
+        int radius = Math.min(104, Math.min(this.width, this.height) / 3);
 
         for (int i = 0; i < EMOTES.length; i++) {
             final String id = EMOTES[i][0];
             final String label = EMOTES[i][1];
             double ang = (i * Math.PI * 2.0) / EMOTES.length - Math.PI / 2.0;
-            int bx = cx + (int) Math.round(Math.cos(ang) * radius) - 44;
-            int by = cy + (int) Math.round(Math.sin(ang) * (radius * 0.78)) - 11;
-            addDrawableChild(ButtonWidget.builder(Text.literal("§6" + label), b -> {
-                triggerEmote(id, label);
+            int bx = cx + (int) Math.round(Math.cos(ang) * radius) - 48;
+            int by = cy + (int) Math.round(Math.sin(ang) * (radius * 0.78)) - 13;
+            boolean active = id.equals(getActiveEmote());
+            addBtn(bx, by, 96, 26, label, active ? AbyssUi.BtnStyle.ACTIVE : AbyssUi.BtnStyle.SECONDARY, b -> {
+                triggerEmote(id, label.replaceAll("§.", ""));
                 this.close();
-            }).dimensions(bx, by, 88, 22).build());
+            });
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> this.close())
-            .dimensions(cx - 34, cy - 10, 68, 20).build());
+        addBtn(cx - 38, cy - 12, 76, 24, "Close", AbyssUi.BtnStyle.PRIMARY, b -> this.close());
+
+        // Quick jump pill to Wardrobe
+        addBtn(cx - 52, Math.min(this.height - 28, cy + radius + 12), 104, 19, "← Open Hub", AbyssUi.BtnStyle.GHOST,
+            b -> AbyssUi.switchTo(this.client, "wardrobe", this.parent));
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        if (this.backgroundRenderedThisFrame) return;
+        this.backgroundRenderedThisFrame = true;
+        try {
+            super.renderBackground(context, mouseX, mouseY, delta);
+        } catch (IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
+            context.fill(0, 0, this.width, this.height, AbyssUi.BACKDROP);
+        }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0x990A0506);
-        int cx = this.width / 2;
-        int top = Math.max(18, this.height / 2 - 118);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§6✦ Abyss Emote Wheel §7— [B]"), cx, top, 0xFFFFFFFF);
-        super.render(context, mouseX, mouseY, delta);
+        try {
+            this.renderBackground(context, mouseX, mouseY, delta);
+            int cx = this.width / 2;
+            int cy = this.height / 2 + 6;
+            int radius = Math.min(104, Math.min(this.width, this.height) / 3);
+
+            // Outer translucent obsidian disc frame
+            int fw = radius * 2 + 126;
+            int fh = (int) (radius * 1.56) + 74;
+            int fx = cx - fw / 2;
+            int fy = cy - fh / 2;
+            context.fill(fx, fy, fx + fw, fy + fh, 0xCC0C0608);
+            AbyssUi.drawBorder(context, fx, fy, fw, fh, 0x66FF6B2B);
+            context.fillGradient(fx, fy, fx + fw, fy + 2, AbyssUi.ACCENT_RED, AbyssUi.ACCENT_GOLD);
+
+            // Dotted radial ring nodes connecting the wheel
+            for (int i = 0; i < 32; i++) {
+                double a = (i * Math.PI * 2.0) / 32.0;
+                int rx = cx + (int) Math.round(Math.cos(a) * radius);
+                int ry = cy + (int) Math.round(Math.sin(a) * (radius * 0.78));
+                context.fill(rx - 1, ry - 1, rx + 1, ry + 1, (i % 4 == 0) ? AbyssUi.ACCENT_GOLD : 0x66FF6B2B);
+            }
+
+            // Header badge
+            String title = "§6✦ ABYSS EMOTE WHEEL §7— [B]";
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(title), cx, Math.max(12, fy - 14), AbyssUi.TEXT_WHITE);
+
+            super.render(context, mouseX, mouseY, delta);
+
+            for (BtnDraw bd : buttons) {
+                boolean hov = AbyssUi.hit(mouseX, mouseY, bd.x, bd.y, bd.w, bd.h);
+                AbyssUi.drawButton(context, this.textRenderer, bd.x, bd.y, bd.w, bd.h, bd.label, bd.style, hov);
+            }
+        } finally {
+            this.backgroundRenderedThisFrame = false;
+        }
     }
 
     @Override

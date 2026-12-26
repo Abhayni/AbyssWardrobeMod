@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Essential-style in-game Friends, Online/Offline status, Chat & World Invite overlay (keybind: [H]).
- * Reads `<gameDir>/abyss_cosmetics/friends_cache.json` and stores local chat notes in `chat_cache.json`.
+ * Essential-style Obsidian + Magma Friends & Chat screen (keybind: [H]).
+ * Unified top nav bar, avatar friend cards, status badges, chat bubbles & zero vanilla grey buttons.
  */
 public class AbyssFriendsScreen extends Screen {
     private static final class FriendEntry {
@@ -28,10 +28,11 @@ public class AbyssFriendsScreen extends Screen {
         FriendEntry(String u, String id, String s) {
             this.username = u; this.abyssId = id; this.status = s;
         }
-        boolean isOnline() {
-            return "online".equalsIgnoreCase(status) || "in_game".equalsIgnoreCase(status);
-        }
+        boolean isOnline() { return "online".equalsIgnoreCase(status) || "in_game".equalsIgnoreCase(status); }
+        boolean isInGame() { return "in_game".equalsIgnoreCase(status); }
     }
+
+    private record BtnDraw(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style) {}
 
     private static volatile int cachedOnline = 0;
     private static volatile int cachedOffline = 0;
@@ -61,14 +62,28 @@ public class AbyssFriendsScreen extends Screen {
     private final Screen parent;
     private final List<FriendEntry> friends = new ArrayList<>();
     private final List<String> chatLines = new ArrayList<>();
+    private final List<BtnDraw> buttons = new ArrayList<>();
     private String myAbyssId = "Not synced";
     private String activeTab = "friends"; // friends | chat
+    private int page = 0;
     private TextFieldWidget chatInput;
     private boolean backgroundRenderedThisFrame = false;
+    private String toast = "";
+    private long toastUntil = 0L;
 
     public AbyssFriendsScreen(Screen parent) {
         super(Text.literal("Abyss Friends"));
         this.parent = parent;
+    }
+
+    private void addBtn(int x, int y, int w, int h, String label, AbyssUi.BtnStyle style, ButtonWidget.PressAction action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(""), action).dimensions(x, y, w, h).build());
+        buttons.add(new BtnDraw(x, y, w, h, label, style));
+    }
+
+    private void flash(String msg) {
+        toast = msg;
+        toastUntil = System.currentTimeMillis() + 2600L;
     }
 
     private void loadFriends() {
@@ -85,8 +100,7 @@ public class AbyssFriendsScreen extends Screen {
             JsonObject root = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject();
             if (root.has("abyssId")) myAbyssId = root.get("abyssId").getAsString();
             if (root.has("friends") && root.get("friends").isJsonArray()) {
-                JsonArray arr = root.getAsJsonArray("friends");
-                for (JsonElement el : arr) {
+                for (JsonElement el : root.getAsJsonArray("friends")) {
                     if (!el.isJsonObject()) continue;
                     JsonObject f = el.getAsJsonObject();
                     String u = f.has("username") ? f.get("username").getAsString() : "Player";
@@ -109,15 +123,13 @@ public class AbyssFriendsScreen extends Screen {
         if (!Files.isRegularFile(p)) return;
         try {
             JsonArray arr = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonArray();
-            for (JsonElement el : arr) {
-                chatLines.add(el.getAsString());
-            }
+            for (JsonElement el : arr) chatLines.add(el.getAsString());
         } catch (Throwable ignored) {}
     }
 
     private void saveChatLine(String line) {
         chatLines.add(line);
-        while (chatLines.size() > 30) chatLines.remove(0);
+        while (chatLines.size() > 40) chatLines.remove(0);
         if (this.client == null) return;
         try {
             Path dir = this.client.runDirectory.toPath().resolve("abyss_cosmetics");
@@ -139,68 +151,99 @@ public class AbyssFriendsScreen extends Screen {
     @Override
     protected void init() {
         this.clearChildren();
+        buttons.clear();
         loadFriends();
         loadChat();
-        int panelW = Math.min(410, this.width - 36);
-        int panelH = Math.min(265, this.height - 36);
-        int left = (this.width - panelW) / 2;
-        int top = (this.height - panelH) / 2;
 
-        // Tabs
-        int tabW = 86;
-        addDrawableChild(ButtonWidget.builder(
-            Text.literal(("friends".equals(activeTab) ? "§6" : "") + "Friends"),
-            b -> { activeTab = "friends"; init(); }
-        ).dimensions(left + panelW - 186, top + 9, tabW, 18).build());
+        int w = Math.min(460, this.width - 32);
+        int h = Math.min(286, this.height - 28);
+        int left = (this.width - w) / 2;
+        int top = (this.height - h) / 2;
 
-        addDrawableChild(ButtonWidget.builder(
-            Text.literal(("chat".equals(activeTab) ? "§6" : "") + "Chat"),
-            b -> { activeTab = "chat"; init(); }
-        ).dimensions(left + panelW - 96, top + 9, tabW, 18).build());
+        // Unified Top Nav Bar hitboxes
+        int navY = top + 33;
+        int count = AbyssUi.NAV_IDS.length;
+        int gap = 4;
+        int tabW = (w - 16 - gap * (count - 1)) / count;
+        for (int i = 0; i < count; i++) {
+            final String nid = AbyssUi.NAV_IDS[i];
+            int tx = left + 8 + i * (tabW + gap);
+            addDrawableChild(ButtonWidget.builder(Text.literal(""), b -> AbyssUi.switchTo(this.client, nid, this.parent))
+                .dimensions(tx, navY + 3, tabW, 16).build());
+        }
 
-        if ("chat".equals(activeTab)) {
-            chatInput = new TextFieldWidget(this.textRenderer, left + 14, top + panelH - 54, panelW - 92, 18, Text.literal("Message"));
+        // Sub-tabs: Friends / Chat
+        int subY = top + 62;
+        addBtn(left + 12, subY, 92, 19, "Friends (" + friends.size() + ")",
+            "friends".equals(activeTab) ? AbyssUi.BtnStyle.ACTIVE : AbyssUi.BtnStyle.SECONDARY,
+            b -> { activeTab = "friends"; init(); });
+        addBtn(left + 109, subY, 82, 19, "Chat (" + chatLines.size() + ")",
+            "chat".equals(activeTab) ? AbyssUi.BtnStyle.ACTIVE : AbyssUi.BtnStyle.SECONDARY,
+            b -> { activeTab = "chat"; init(); });
+
+        if ("friends".equals(activeTab)) {
+            int perPage = 4;
+            int totalPages = Math.max(1, (friends.size() + perPage - 1) / perPage);
+            if (page >= totalPages) page = totalPages - 1;
+            if (totalPages > 1) {
+                addBtn(left + w - 98, subY, 22, 19, "◀", AbyssUi.BtnStyle.SECONDARY, b -> {
+                    if (page > 0) { page--; init(); }
+                });
+                addBtn(left + w - 34, subY, 22, 19, "▶", AbyssUi.BtnStyle.SECONDARY, b -> {
+                    if (page + 1 < totalPages) { page++; init(); }
+                });
+            }
+            int start = page * perPage;
+            int end = Math.min(friends.size(), start + perPage);
+            for (int i = start; i < end; i++) {
+                final FriendEntry f = friends.get(i);
+                int cy = top + 88 + (i - start) * 38;
+                addBtn(left + w - 76, cy + 8, 56, 18, "Invite", AbyssUi.BtnStyle.CYAN, b -> {
+                    if (this.client != null) {
+                        this.client.keyboard.setClipboard(buildInviteText());
+                        saveChatLine("§e[Invite → " + f.username + "] §7Copied invite link!");
+                        flash("Invite copied for " + f.username + "!");
+                    }
+                });
+            }
+        } else {
+            chatInput = new TextFieldWidget(this.textRenderer, left + 14, top + h - 60, w - 96, 20, Text.literal("Message"));
             chatInput.setMaxLength(120);
-            chatInput.setPlaceholder(Text.literal("Type message..."));
+            chatInput.setPlaceholder(Text.literal("Write a message..."));
             addDrawableChild(chatInput);
 
-            addDrawableChild(ButtonWidget.builder(Text.literal("Send"), b -> {
+            addBtn(left + w - 76, top + h - 60, 64, 20, "Send", AbyssUi.BtnStyle.PRIMARY, b -> {
                 String msg = chatInput.getText().trim();
                 if (!msg.isEmpty()) {
                     String me = (this.client != null && this.client.getSession() != null)
                         ? this.client.getSession().getUsername() : "You";
                     saveChatLine("§6" + me + ": §f" + msg);
                     chatInput.setText("");
+                    init();
                 }
-            }).dimensions(left + panelW - 72, top + panelH - 54, 58, 18).build());
+            });
         }
 
-        // Bottom controls
-        addDrawableChild(ButtonWidget.builder(Text.literal("Copy Invite"), b -> {
+        // Footer controls
+        int fy = top + h - 25;
+        addBtn(left + 10, fy, 88, 19, "Copy Invite", AbyssUi.BtnStyle.PRIMARY, b -> {
             if (this.client != null) {
                 String invite = buildInviteText();
                 this.client.keyboard.setClipboard(invite);
                 saveChatLine("§e[Invite] §7Copied: " + invite);
-                if (this.client.player != null) {
-                    this.client.player.sendMessage(Text.literal("§6[Abyss] §aWorld/Server invite copied!"), true);
-                }
+                flash("World/Server invite copied!");
             }
-        }).dimensions(left + 14, top + panelH - 28, 86, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Copy ID"), b -> {
+        });
+        addBtn(left + 104, fy, 68, 19, "Copy ID", AbyssUi.BtnStyle.CYAN, b -> {
             if (this.client != null) {
                 this.client.keyboard.setClipboard(myAbyssId);
-                if (this.client.player != null) {
-                    this.client.player.sendMessage(Text.literal("§6[Abyss] §aCopied ID: §f" + myAbyssId), true);
-                }
+                flash("Copied ID: " + myAbyssId);
             }
-        }).dimensions(left + 106, top + panelH - 28, 66, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), b -> { loadFriends(); loadChat(); init(); })
-            .dimensions(left + 178, top + panelH - 28, 66, 20).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> this.close())
-            .dimensions(left + panelW - 76, top + panelH - 28, 62, 20).build());
+        });
+        addBtn(left + 178, fy, 68, 19, "Refresh", AbyssUi.BtnStyle.SECONDARY, b -> {
+            loadFriends(); loadChat(); flash("Refreshed!"); init();
+        });
+        addBtn(left + w - 74, fy, 64, 19, "Done", AbyssUi.BtnStyle.SECONDARY, b -> this.close());
     }
 
     @Override
@@ -210,7 +253,7 @@ public class AbyssFriendsScreen extends Screen {
         try {
             super.renderBackground(context, mouseX, mouseY, delta);
         } catch (IllegalStateException | UnsupportedOperationException | NullPointerException ex) {
-            context.fill(0, 0, this.width, this.height, 0xA80C0607);
+            context.fill(0, 0, this.width, this.height, AbyssUi.BACKDROP);
         }
     }
 
@@ -218,51 +261,100 @@ public class AbyssFriendsScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         try {
             this.renderBackground(context, mouseX, mouseY, delta);
-            int panelW = Math.min(410, this.width - 36);
-            int panelH = Math.min(265, this.height - 36);
-            int left = (this.width - panelW) / 2;
-            int top = (this.height - panelH) / 2;
+            int w = Math.min(460, this.width - 32);
+            int h = Math.min(286, this.height - 28);
+            int left = (this.width - w) / 2;
+            int top = (this.height - h) / 2;
 
-            context.fill(left, top, left + panelW, top + panelH, 0xE612090B);
-            context.fill(left, top, left + panelW, top + 1, 0xCCFF6B2B);
-            context.fill(left, top + panelH - 1, left + panelW, top + panelH, 0x88FF6B2B);
-            context.fill(left, top, left + 1, top + panelH, 0x99FF6B2B);
-            context.fill(left + panelW - 1, top, left + panelW, top + panelH, 0x99FF6B2B);
+            AbyssUi.drawWindow(context, this.textRenderer, left, top, w, h,
+                "§6Abyss Friends & Chat",
+                "§a" + cachedOnline + " Online §7• §8" + cachedOffline + " Offline §7• §f" + myAbyssId,
+                "KEY: H");
 
-            context.drawTextWithShadow(this.textRenderer, Text.literal("§6✦ Abyss Friends §7— [H]"), left + 14, top + 13, 0xFFFFFFFF);
-            context.drawTextWithShadow(
-                this.textRenderer,
-                Text.literal("§a" + cachedOnline + " Online §7• §8" + cachedOffline + " Offline §7• §f" + myAbyssId),
-                left + 14, top + 30, 0xFFE2E8F0
-            );
+            // Status pills on sub-tab row right side
+            int pillX = left + w - 12;
+            if ("friends".equals(activeTab) && friends.size() > 4) {
+                int totalPages = (friends.size() + 3) / 4;
+                context.drawCenteredTextWithShadow(this.textRenderer,
+                    Text.literal("§7" + (page + 1) + "/" + totalPages), left + w - 55, top + 67, AbyssUi.TEXT_SOFT);
+            } else {
+                String tag = "LOCAL CACHE";
+                int bw = this.textRenderer.getWidth(tag) + 8;
+                AbyssUi.drawBadge(context, this.textRenderer, tag, pillX - bw, top + 65,
+                    0xFF261215, AbyssUi.BORDER_SUBTLE, AbyssUi.TEXT_MUTED);
+            }
 
-            int y = top + 48;
             if ("friends".equals(activeTab)) {
+                int y = top + 88;
                 if (friends.isEmpty()) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§7No friends synced yet."), left + 14, y + 6, 0xFF94A3B8);
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§7Add friends in Abyss Launcher → Friends!"), left + 14, y + 22, 0xFF64748B);
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§eTip: Click 'Copy Invite' to share your world/server."), left + 14, y + 42, 0xFFFDE047);
+                    AbyssUi.drawCard(context, left + 12, y, w - 24, h - 130, false, AbyssUi.ACCENT_ORANGE);
+                    context.drawCenteredTextWithShadow(this.textRenderer,
+                        Text.literal("§6✦ No Friends Synced Yet"), left + w / 2, y + 30, AbyssUi.ACCENT_GOLD);
+                    context.drawCenteredTextWithShadow(this.textRenderer,
+                        Text.literal("§7Add friends in Abyss Launcher → Friends tab."), left + w / 2, y + 48, AbyssUi.TEXT_SOFT);
+                    context.drawCenteredTextWithShadow(this.textRenderer,
+                        Text.literal("§bTip: Click 'Copy Invite' below to share your world/server!"), left + w / 2, y + 66, AbyssUi.ACCENT_CYAN);
                 } else {
-                    for (int i = 0; i < Math.min(friends.size(), 8); i++) {
+                    int perPage = 4;
+                    int start = page * perPage;
+                    int end = Math.min(friends.size(), start + perPage);
+                    for (int i = start; i < end; i++) {
                         FriendEntry f = friends.get(i);
-                        String dot = "in_game".equals(f.status) ? "§6● " : "online".equals(f.status) ? "§a● " : "§8● ";
-                        context.fill(left + 12, y - 2, left + panelW - 12, y + 16, 0x66000000);
-                        context.drawTextWithShadow(this.textRenderer, Text.literal(dot + "§f" + f.username + " §8" + f.abyssId), left + 18, y + 2, 0xFFFFFFFF);
-                        y += 21;
+                        int cy = y + (i - start) * 38;
+                        boolean hov = AbyssUi.hit(mouseX, mouseY, left + 12, cy, w - 24, 34);
+                        int barCol = f.isInGame() ? AbyssUi.ACCENT_ORANGE : (f.isOnline() ? AbyssUi.ACCENT_GREEN : 0xFF475569);
+                        AbyssUi.drawCard(context, left + 12, cy, w - 24, 34, hov, barCol);
+                        AbyssUi.drawAvatar(context, this.textRenderer, left + 20, cy + 5, 24, f.username, f.isOnline(), f.isInGame());
+                        context.drawTextWithShadow(this.textRenderer, Text.literal("§f" + f.username), left + 50, cy + 6, AbyssUi.TEXT_WHITE);
+                        context.drawTextWithShadow(this.textRenderer, Text.literal("§8" + f.abyssId), left + 50, cy + 19, AbyssUi.TEXT_MUTED);
+                        String stLabel = f.isInGame() ? "IN-GAME" : (f.isOnline() ? "ONLINE" : "OFFLINE");
+                        int stBg = f.isInGame() ? 0xFF3B150E : (f.isOnline() ? 0xFF064E3B : 0xFF1E293B);
+                        AbyssUi.drawBadge(context, this.textRenderer, stLabel, left + w - 134, cy + 11, stBg, barCol, barCol);
                     }
                 }
             } else {
-                context.fill(left + 12, y - 2, left + panelW - 12, top + panelH - 60, 0x66000000);
-                int start = Math.max(0, chatLines.size() - 9);
-                for (int i = start; i < chatLines.size(); i++) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal(chatLines.get(i)), left + 18, y + 4 + (i - start) * 14, 0xFFFFFFFF);
-                }
+                int bx = left + 12, by = top + 88, bw = w - 24, bh = h - 154;
+                context.fill(bx, by, bx + bw, by + bh, AbyssUi.PANEL_INNER);
+                AbyssUi.drawBorder(context, bx, by, bw, bh, AbyssUi.BORDER_SUBTLE);
                 if (chatLines.isEmpty()) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal("§7No messages yet. Say hi or send an Invite!"), left + 18, y + 8, 0xFF94A3B8);
+                    context.drawCenteredTextWithShadow(this.textRenderer,
+                        Text.literal("§7No messages yet. Say hi or share an Invite!"), left + w / 2, by + bh / 2 - 4, AbyssUi.TEXT_MUTED);
+                } else {
+                    int maxRows = Math.max(1, (bh - 10) / 18);
+                    int start = Math.max(0, chatLines.size() - maxRows);
+                    for (int i = start; i < chatLines.size(); i++) {
+                        int ry = by + 6 + (i - start) * 18;
+                        context.fill(bx + 6, ry, bx + bw - 6, ry + 15, (i % 2 == 0) ? 0xFF170D11 : 0xFF130A0D);
+                        context.drawTextWithShadow(this.textRenderer, Text.literal(chatLines.get(i)), bx + 11, ry + 4, AbyssUi.TEXT_WHITE);
+                    }
                 }
             }
 
+            AbyssUi.drawFooterStrip(context, this.textRenderer, left, top, w, h, "");
+
+            // Render TextFieldWidget natively (if on chat tab), then paint custom UI buttons over vanilla boxes
             super.render(context, mouseX, mouseY, delta);
+
+            if ("chat".equals(activeTab) && chatInput != null) {
+                AbyssUi.drawBorder(context, chatInput.getX() - 1, chatInput.getY() - 1,
+                    chatInput.getWidth() + 2, chatInput.getHeight() + 2,
+                    chatInput.isFocused() ? AbyssUi.ACCENT_ORANGE : AbyssUi.BORDER_SUBTLE);
+            }
+
+            AbyssUi.drawNavBar(context, this.textRenderer, left, top + 33, w, "friends", mouseX, mouseY);
+            for (BtnDraw bd : buttons) {
+                boolean hov = AbyssUi.hit(mouseX, mouseY, bd.x, bd.y, bd.w, bd.h);
+                AbyssUi.drawButton(context, this.textRenderer, bd.x, bd.y, bd.w, bd.h, bd.label, bd.style, hov);
+            }
+
+            if (System.currentTimeMillis() < toastUntil && !toast.isEmpty()) {
+                int tw = this.textRenderer.getWidth(toast) + 18;
+                int tx = left + (w - tw) / 2;
+                int ty = top - 20;
+                context.fill(tx, ty, tx + tw, ty + 16, 0xF0170B0F);
+                AbyssUi.drawBorder(context, tx, ty, tw, 16, AbyssUi.ACCENT_GREEN);
+                context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§a" + toast), tx + tw / 2, ty + 4, AbyssUi.ACCENT_GREEN);
+            }
         } finally {
             this.backgroundRenderedThisFrame = false;
         }

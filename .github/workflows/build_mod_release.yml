@@ -91,23 +91,20 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.7.0
-          name: "Abyss Wardrobe v1.7.0 (72 FREE Cosmetics Drop: 17 Wings, 12 Capes, Scythe, Jetpack, Masks, Hats & 9 Pets)"
+          tag_name: v1.8.0
+          name: "Abyss Wardrobe v1.8.0 (Complete UI Overhaul: Essential-Style Dark Hub, Custom Buttons, Avatars & Toggles)"
           body: |
-            ## Abyss Wardrobe v1.7.0 — Mega Cosmetics Drop + Full FREE Essential-Style Suite (14 Fabric MC Versions: `1.20.4 – 1.21.11`)
+            ## Abyss Wardrobe v1.8.0 — Complete Essential-Style UI Overhaul (14 Fabric MC Versions: `1.20.4 – 1.21.11`)
             Created by **Abhay (@Abhayni)** — **100% FREE forever!**
 
-            ### New in v1.7.0
-            - **12 New 3D Animated Wings** (Sakura Blossom, Toxic Venom, Blood Moon Bat, Mechanical Chrono, Aurora Butterfly, Phoenix Flare, Shadow Eclipse, Ice Frostbite, Galaxy Rift, Nether Wyrm, Ender Sovereign, Crystal Prism) — **17 total!**
-            - **6 New Built-in Capes** with in-game **`[K]`** pagination (Blood Moon, Galaxy Rift, Glacier Frost, Sakura Bloom, Toxic Neon, Royal Gold) — **12 total!**
-            - **New Back 3D Models:** Crimson Abyss War Scythe, Inferno Thruster Jetpack (animated flames!), Abyss Dragon Backpack
-            - **New Head & Face 3D Models:** Abyss Archmage Wizard Hat, Sakura Neko Ears, Crimson Oni Demon Mask, Void Kitsune Mask, Neon Cyber Visor
-            - **5 New 3D Pets:** Golden Ember Bee, Mini Cyber Drone Bot, Glowing Baby Slime, Vampire Shadow Bat, Ember Spirit Fox — **9 total!**
-            - **New Auras, Trails & Particles:** Sakura Petal, Glacier Frost, Galaxy Starlight, Shadow Storm, Toxic Acid & Soul Fire effects!
-
-            ### All In-Game Keybinds
-            - **`[K]`** — **Abyss Wardrobe 3D** (Skins, paginated Capes, `3D` tab toggles)
-            - **`[P]`** — **Abyss Party** | **`[N]`** — **Notifications** | **`[I]`** — **Screenshots**
-            - **`[H]`** — **Friends & Chat** | **`[B]`** — **Emote Wheel** | **`[C]` (Hold)** — **Zoom**
+            ### Brand-New UI in v1.8.0
+            - **Zero Grey Vanilla Buttons Anywhere** — custom Obsidian + Magma + Electric Cyan `AbyssUi` design system across EVERY screen!
+            - **Unified Top Navigation Bar** — jump seamlessly between `Wardrobe | Friends | Party | Emotes | Alerts | Shots` from any screen!
+            - **Redesigned Friends & Chat (`[H]`):** Voxel avatar cards with live status dots, `IN-GAME`/`ONLINE`/`OFFLINE` pill badges, chat bubbles, pagination, toast alerts & `Copy Invite`!
+            - **Redesigned Party (`[P]`):** Hero empty-state card + two-pane Members (avatars & Leader crown) and Party Chat!
+            - **Redesigned Wardrobe 3D (`[K]`):** Glowing Magma pedestal, live 3D angle readout, paginated 12 Capes, and **sliding ON/OFF toggle switches** in `3D FX`!
+            - **Redesigned Emote Wheel (`[B]`):** Radial glowing ring disc with 8 custom hover cards!
+            - **Redesigned Alerts (`[N]`) & Screenshots (`[I]`):** Color-accented alert rows, Mute toggle, and paginated PNG gallery!
+            - **Upgraded TitleScreen Hub Card:** Player avatar, live `online` & `3D` counts, and 4 quick-launch pills + styled **Friend Worlds** button on Multiplayer screen!
           files: jars/**/*.jar
           make_latest: "true"
